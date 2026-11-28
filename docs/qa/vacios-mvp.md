@@ -25,8 +25,9 @@ semilla que ya no existen y se agregaron 3). `flutter analyze` sin avisos y clip
 
 ### 🔜 Pendiente de la semana 1
 
-- **MVP-08 (despliegue).** Requiere elegir el proveedor y cargar los secretos, y eso no se puede hacer
-  desde el código.
+- **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
+  `.github/workflows/deploy-backend.yml`, y `render.yaml` se eliminó). Falta crear las cuentas, cargar
+  los secretos y hacer el primer despliegue: ver `DEPLOYMENT_PENDING.md`.
 - **Pines del mapa.** El Home sigue ubicando a los técnicos con ids 1-4 en coordenadas de ejemplo, y al
   resto en el centro de Lima. Se reemplazan con MVP-02 (semana 2), porque el backend aún no guarda
   ubicaciones.

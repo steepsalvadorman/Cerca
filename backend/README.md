@@ -55,18 +55,22 @@ they never touch your development data.
 | `DATABASE_URL` | yes | Server refuses to start without it |
 | `JWT_SECRET` | yes | Changing it invalidates every existing session |
 | `APP_ENV` | no | Set to `production` to enable the deployment guards (today: refuse to boot while a publicly-known demo password hash is still in the database) |
-| `PORT` | no | Defaults to 8080; Render injects its own |
+| `PORT` | no | Defaults to 8080, which is the `internal_port` in `fly.toml` |
 | `RUST_LOG` | no | Defaults to `backend=debug,tower_http=debug` |
 | `CORS_ALLOWED_ORIGINS` | no | Comma-separated. Empty = no browser may call the API cross-origin, which is correct for a mobile-only client |
 | `S3_*` | no | Document uploads answer 503 until these are set; everything else works |
 | `GOOGLE_CLIENT_IDS` | no | Comma-separated OAuth client ids allowed in a Google ID token's `aud`. `/auth/google` answers 503 until set; everything else works |
-| `PAYMENTS_MODE` | no | Defaults to `fake`: simulates fee capture, persists a row in `job_payments`, and returns `{ "simulated": true }`. The server **refuses to boot** with `APP_ENV=production` and `PAYMENTS_MODE=fake` — wire a real adapter before going live with money |
+| `PAYMENTS_MODE` | no | `culqi` charges for real and needs `CULQI_SECRET_KEY` and `CULQI_PUBLIC_KEY`. `fake` simulates every charge (dev only: the server **refuses to boot** with it under `APP_ENV=production`). Unset means payments answer 503 |
+| `CULQI_SECRET_KEY`, `CULQI_PUBLIC_KEY` | with `culqi` | From the Culqi panel. Test keys (`sk_test_…`) are refused in production |
+| `TRUSTED_PROXY_HOPS` | no | Proxies in front of the server that append to `X-Forwarded-For`. Fly.io: `1`. `0` (default) trusts no forwarded header |
 
 ## Deploying
 
-Hosting is declared in `../render.yaml` (Render Blueprint). Render
-watches the default branch and redeploys on pushes that touch
-`backend/**`. There is no deploy CI job — Render does it natively.
+Production runs on **Fly.io** (region `gru`, São Paulo — the closest to
+Lima) with the database and documents on **Supabase**. Configuration is
+`fly.toml` in this folder; `../.github/workflows/deploy-backend.yml`
+deploys on every push to `main` that touches `backend/**`, after the test
+suite passes.
 
 ### 1. Database — Supabase Postgres
 
@@ -74,58 +78,105 @@ The API uses standard Postgres through `sqlx`, so Supabase is used as the
 managed database without adding its SDK to Flutter or exposing database
 credentials in the mobile app.
 
-1. Create a Supabase project and keep its database password securely.
+1. Create a Supabase project in **South America (São Paulo), `sa-east-1`**,
+   next to the Fly region. Keep its database password somewhere safe.
 2. In the project dashboard, select **Connect → Session pooler**.
 3. Copy the port `5432` connection string and replace `[YOUR-PASSWORD]`.
 4. Add `?sslmode=require` if the copied URL does not already specify SSL.
-5. Paste the complete URL as `DATABASE_URL` in Render and redeploy.
 
-Render is a persistent backend and can be IPv4-only, which is why Session
-pooler is preferred over the direct IPv6 endpoint. Do not use Transaction
-pooler on port `6543`: it does not support prepared statements. On first
-startup the API applies every file in `backend/migrations/` automatically.
+Do not use Transaction pooler on port `6543`: it does not support prepared
+statements. On first startup the API applies every file in
+`backend/migrations/` automatically.
 
-Changing `DATABASE_URL` starts with an empty database unless the existing
-Postgres data is exported and restored first. The schema migrates
-automatically; existing users and jobs do not.
+Pointing `DATABASE_URL` at a new database starts it empty. The schema
+migrates automatically; existing users and jobs do not (use `pg_dump` and
+restore first if they matter).
 
 ### 2. Document storage — Supabase Storage
 
 Any S3-compatible provider works (R2, Backblaze B2, MinIO, AWS); only
-these variables change. Current choice is Supabase Storage: 1 GB free,
-no card.
+these variables change.
 
-1. Create a Supabase project.
-2. Storage → new bucket, **private** (these are identity documents —
+1. Storage → new bucket, **private** (these are identity documents —
    never make this bucket public).
-3. Project Settings → Storage → S3 access keys → generate one.
-4. Set in Render:
-
-   ```
-   S3_ENDPOINT=https://<project-ref>.supabase.co/storage/v1/s3
-   S3_REGION=<the region shown in project settings>
-   S3_ACCESS_KEY_ID=<generated>
-   S3_SECRET_ACCESS_KEY=<generated>
-   S3_BUCKET=<bucket name>
-   ```
+2. Project Settings → Storage → S3 access keys → generate one.
+3. Note the endpoint (`https://<project-ref>.supabase.co/storage/v1/s3`),
+   the region, the key pair and the bucket name for step 3 below.
 
 The API only ever *signs* URLs — file bytes go straight from the
-technician's device to the bucket and never through this server. Bucket
-CORS only matters if the Flutter **web** build is used; native Android
-and iOS builds are not subject to it.
+technician's device to the bucket and never through this server.
 
 Note: a free Supabase project pauses after about a week without
-activity and needs to be resumed from the dashboard.
+activity and needs to be resumed from the dashboard. With real users,
+use a paid project.
 
-### 3. Render
+### 3. Fly.io — first time
 
-1. New → Blueprint, point it at this repo; it reads `../render.yaml`.
-2. Fill in the variables marked `sync: false` when prompted.
-3. `JWT_SECRET` is generated by Render — leave it alone.
+Install `flyctl` (https://fly.io/docs/flyctl/install/) and sign in with
+`fly auth login`. Then, from this folder:
 
-The free instance sleeps after roughly 15 minutes of inactivity, so the
-first request after a quiet period takes ~50 s while the container
-starts. Everything after that is normal speed.
+```bash
+# Fly app names are global: pick one that is free, e.g. cerca-api-pe.
+fly apps create <app-name>
+
+fly secrets set --app <app-name> --stage \
+  DATABASE_URL='postgres://…pooler.supabase.com:5432/postgres?sslmode=require' \
+  JWT_SECRET="$(openssl rand -base64 48)" \
+  GOOGLE_CLIENT_IDS='<android-client-id>,<web-client-id>' \
+  CULQI_SECRET_KEY='sk_live_…' \
+  CULQI_PUBLIC_KEY='pk_live_…' \
+  S3_ENDPOINT='https://<project-ref>.supabase.co/storage/v1/s3' \
+  S3_REGION='sa-east-1' \
+  S3_ACCESS_KEY_ID='…' \
+  S3_SECRET_ACCESS_KEY='…' \
+  S3_BUCKET='<bucket>'
+
+fly deploy --app <app-name>
+fly scale count 1 --app <app-name>   # exactly one machine, see fly.toml
+curl https://<app-name>.fly.dev/health   # → ok
+```
+
+`JWT_SECRET` must stay the same across deploys: changing it signs everyone
+out. The secrets the deploy workflow insists on are the
+`# secret (required)` lines at the bottom of `fly.toml`.
+
+**Before Culqi approves the merchant account.** Production refuses to boot
+without live Culqi keys, which is intended. To test with real devices in the
+meantime, use a separate staging app with simulated payments, overriding
+the production values of `fly.toml` at deploy time (the server only accepts
+`fake` when `APP_ENV` is not `production`):
+
+```bash
+fly apps create <staging-app>
+fly secrets set --app <staging-app> DATABASE_URL=… JWT_SECRET=… S3_…=…
+fly deploy --app <staging-app> --env APP_ENV=staging --env PAYMENTS_MODE=fake
+fly scale count 1 --app <staging-app>
+```
+
+Use a separate Supabase project for staging so test data never mixes with
+real users.
+
+### 4. Automatic deploys from GitHub
+
+1. `fly tokens create deploy --app <app-name>` and copy the token.
+2. GitHub → Settings → Environments → **New environment** `production`.
+   Under *Deployment branches*, allow only `main`. Add the secret
+   `FLY_API_TOKEN` with the token.
+3. GitHub → Settings → Secrets and variables → Actions → **Variables** →
+   `FLY_APP_NAME` = `<app-name>`.
+
+From then on, every push to `main` that touches `backend/**` runs the
+tests, checks the required secrets exist on the app, deploys and calls
+`/health`. Without `FLY_APP_NAME` the deploy job is skipped, not failed.
+
+### 5. Operating it
+
+```bash
+fly logs --app <app-name>
+# Review a technician's documents in Supabase Storage, then:
+fly ssh console --app <app-name> -C "/app/verify_technician --list"
+fly ssh console --app <app-name> -C "/app/verify_technician --profile-id 12"
+```
 
 ### Pointing the app at it
 
@@ -133,5 +184,5 @@ The Flutter client defaults to `http://10.0.2.2:8080` (the Android
 emulator's alias for the host). For a deployed backend:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://<service>.onrender.com
+flutter run --dart-define=API_BASE_URL=https://<app-name>.fly.dev
 ```

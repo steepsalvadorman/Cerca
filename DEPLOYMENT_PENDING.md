@@ -1,72 +1,69 @@
 # Despliegue pendiente
 
-Estado: pendiente hasta disponer de una nueva cuota o proveedor para alojar el backend.
+Estado: **el código está listo para Fly.io**. Falta crear las cuentas, cargar los secretos y hacer el
+primer despliegue. Las instrucciones técnicas completas están en
+[`backend/README.md`](backend/README.md#deploying).
 
-## Arquitectura prevista
+## Arquitectura
 
 ```text
-Flutter (Android/iOS)
+Flutter (Android)
         |
         v
-Backend Rust (proveedor pendiente)
-        |-- Supabase Postgres
-        `-- Supabase Storage
+Backend Rust en Fly.io (región gru, São Paulo), 1 máquina siempre encendida
+        |-- Supabase Postgres  (sa-east-1, São Paulo)
+        `-- Supabase Storage   (bucket privado para documentos)
 ```
 
-Supabase alojará la base de datos PostgreSQL y los documentos privados. El
-backend Rust seguirá controlando autenticación, roles, solicitudes, ofertas,
-licitaciones y autorizaciones. La aplicación móvil no debe conectarse
-directamente a PostgreSQL ni contener credenciales de Supabase.
+Supabase aloja la base de datos y los documentos privados. El backend Rust controla la autenticación,
+los roles, las solicitudes, las ofertas, las licitaciones y las autorizaciones. La app móvil nunca se
+conecta a PostgreSQL ni contiene credenciales de Supabase.
 
-Firebase App Distribution fue retirado del workflow. GitHub Actions compila el
-APK y lo publica como un artefacto descargable durante 30 días.
+Render quedó descartado: el plan gratis apaga el servicio a los 15 minutos y la primera petición tarda
+unos 50 segundos, lo que hace que la app parezca rota. `render.yaml` se eliminó y se reemplazó por
+`backend/fly.toml`.
 
-## Situación actual
+## Pasos (en orden)
 
-- El proyecto eliminado de Render debe reemplazarse por otro alojamiento.
-- Railway se deja pendiente porque terminó la cuota gratuita.
-- El backend ya incluye `Dockerfile` y ejecuta las migraciones SQL al iniciar.
-- El workflow Android ya no necesita `FIREBASE_APP_ID` ni credenciales de Firebase.
-- `API_BASE_URL` admite una variable pública de GitHub Actions.
-- No hay credenciales reales guardadas en este documento ni deben agregarse.
+1. **Culqi.** Pedir ya la aprobación del comercio, porque tarda días. Mientras tanto, usar un entorno de
+   staging con pagos simulados (ver `backend/README.md`).
+2. **Supabase.** Crear el proyecto en `sa-east-1` y copiar la cadena **Session pooler** (puerto `5432`,
+   nunca el `6543`). Crear un bucket **privado** y una llave S3.
+3. **Cambiar** cualquier contraseña de base de datos que se haya compartido antes en mensajes,
+   capturas o registros.
+4. **Fly.io.** Instalar `flyctl`, ejecutar `fly auth login` y luego, desde `backend/`:
+   `fly apps create <nombre>`, `fly secrets set …`, `fly deploy` y `fly scale count 1`. El comando
+   exacto con todos los secretos está en el README.
+5. **Comprobar** que `https://<nombre>.fly.dev/health` responda `ok`.
+6. **GitHub, despliegue automático:**
+   - Crear el Environment `production` (Settings → Environments), restringido a la rama `main`, con el
+     secreto `FLY_API_TOKEN` (obtenido con `fly tokens create deploy --app <nombre>`).
+   - Crear la variable de repositorio `FLY_APP_NAME = <nombre>`.
 
-## Pasos para retomar
+   Desde entonces, cada push a `main` que toque `backend/**` corre las pruebas, verifica que existan
+   los secretos, despliega y prueba `/health`.
+7. **GitHub, app:** crear la variable de repositorio `API_BASE_URL = https://<nombre>.fly.dev` y
+   ejecutar **Build Android APK**.
+8. **Verificar a los primeros técnicos.** El Home solo muestra técnicos verificados, así que estará
+   vacío hasta aprobarlos:
+   `fly ssh console --app <nombre> -C "/app/verify_technician --list"`.
+9. **Probar en un dispositivo real:** registro, inicio de sesión, perfil, dirección, solicitud directa
+   (aceptar y rechazar), licitación, compra de créditos, documentos y cierre de sesión.
 
-1. Elegir dónde ejecutar el contenedor Rust: Railway con nueva cuota, Fly.io,
-   Google Cloud Run, Koyeb, un VPS u otro proveedor compatible con Docker.
-2. Crear o recuperar el proyecto de Supabase.
-3. Cambiar cualquier contraseña de base de datos que haya sido compartida en
-   mensajes, capturas o registros.
-4. En Supabase, abrir **Connect → Session pooler** y copiar la conexión del
-   puerto `5432`. Evitar Transaction pooler (`6543`) porque no admite prepared
-   statements.
-5. Configurar en el proveedor del backend:
+## Costo aproximado
 
-   ```text
-   DATABASE_URL=<cadena Session pooler de Supabase con SSL>
-   JWT_SECRET=<cadena aleatoria larga y privada>
-   RUST_LOG=backend=info,tower_http=warn
-   GOOGLE_CLIENT_IDS=<ids permitidos, cuando se active Google Sign-In>
-   S3_ENDPOINT=<endpoint S3 de Supabase Storage>
-   S3_REGION=<región del proyecto>
-   S3_ACCESS_KEY_ID=<clave S3>
-   S3_SECRET_ACCESS_KEY=<secreto S3>
-   S3_BUCKET=<bucket privado>
-   ```
+| Servicio | Plan | Costo mensual estimado |
+|---|---|---|
+| Fly.io | 1 × `shared-cpu-1x`, 512 MB, siempre encendida | ~US$ 3-4 |
+| Supabase | Free para empezar; Pro (US$ 25) al tener usuarios reales, porque el gratis se pausa tras una semana sin actividad | US$ 0 → 25 |
 
-6. Desplegar y comprobar que `https://<backend>/health` responda correctamente.
-7. En GitHub, crear la variable de repositorio `API_BASE_URL` con la URL HTTPS
-   pública del backend.
-8. Ejecutar manualmente **Build Android APK** y descargar el artefacto generado.
-9. Probar registro, inicio de sesión, perfil, dirección, solicitud directa,
-   licitación de S/4, documentos y cierre de sesión desde un dispositivo real.
+Conviene confirmar los precios en las páginas de cada proveedor antes de contratar.
 
 ## Migración de datos
 
-Al apuntar `DATABASE_URL` a una base vacía, el backend crea el esquema y los
-datos semilla automáticamente. Esto no copia usuarios, solicitudes ni ofertas
-de una base anterior. Si se quieren conservar, primero se debe realizar un
-respaldo con `pg_dump` y restaurarlo en Supabase antes de iniciar el backend.
+Al apuntar `DATABASE_URL` a una base vacía, el backend crea el esquema automáticamente. Esto no copia
+usuarios, solicitudes ni ofertas de una base anterior. Para conservarlos, hay que respaldar con
+`pg_dump` y restaurar en Supabase antes del primer arranque.
 
 ## Distribución temporal
 
@@ -76,5 +73,5 @@ Mientras no se use Google Play Internal Testing, los APK se descargan desde:
 GitHub → Actions → Build Android APK → Artifacts → cerca-android-<número>
 ```
 
-Para iOS será necesario configurar firma de Apple y utilizar TestFlight; un APK
-de Android no puede instalarse en iPhone.
+Para iOS hace falta configurar la firma de Apple y usar TestFlight: un APK de Android no se puede
+instalar en un iPhone.

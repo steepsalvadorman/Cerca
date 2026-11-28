@@ -14,8 +14,9 @@
 //! its limits:
 //!
 //! * **Per process.** Two instances behind a load balancer each allow the
-//!   full quota. Render runs a single free instance today, so this is
-//!   correct now and a documented limitation rather than a silent one. A
+//!   full quota. Production runs on exactly one Fly.io machine
+//!   (`backend/fly.toml`, checked by `tests/deploy_manifest.rs`), so this
+//!   is correct now and a documented limitation rather than a silent one. A
 //!   shared store (Redis) is the fix when the deployment grows.
 //! * **Resets on restart.** A deploy hands every caller a fresh budget.
 //! * **Keyed on the peer address only.** Behind a proxy that is the
@@ -115,7 +116,7 @@ impl RateLimiter {
 }
 
 /// How many reverse proxies in front of the server append to
-/// `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`; Render is 1). Zero means no
+/// `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`; Fly.io is 1). Zero means no
 /// trusted proxy: forwarded headers are ignored and the socket address is
 /// the key. Set once at startup by `main`.
 static TRUSTED_PROXY_HOPS: OnceLock<usize> = OnceLock::new();
