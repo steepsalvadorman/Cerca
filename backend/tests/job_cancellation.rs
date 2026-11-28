@@ -110,7 +110,7 @@ async fn create_bidding_job(pool: &PgPool, client_id: Uuid) -> Uuid {
     let job_repo: Arc<dyn backend::features::job::domain::JobRepository> =
         Arc::new(PostgresJobRepository::new(pool.clone()));
 
-    backend::features::job::application::CreateJobUseCase::new(job_repo)
+    backend::features::job::application::CreateJobUseCase::new(job_repo, std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(backend::features::job::application::CreateJobInput {
             client_id,
             technician_profile_id: None,
@@ -130,7 +130,7 @@ async fn create_direct_job(pool: &PgPool, client_id: Uuid, technician_profile_id
     let job_repo: Arc<dyn backend::features::job::domain::JobRepository> =
         Arc::new(PostgresJobRepository::new(pool.clone()));
 
-    let id = backend::features::job::application::CreateJobUseCase::new(job_repo)
+    let id = backend::features::job::application::CreateJobUseCase::new(job_repo, std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(backend::features::job::application::CreateJobInput {
             client_id,
             technician_profile_id: Some(technician_profile_id),

@@ -55,18 +55,12 @@ class _JobRatingScreenState extends ConsumerState<JobRatingScreen> {
 
     String providerName = '';
     if (providersPage != null && job != null) {
-      if (job.technicianProfileId != null) {
-        for (final t in providersPage.technicians) {
-          if (t.id == job.technicianProfileId) providerName = t.name;
-        }
-      } else if (job.techTeamId != null) {
-        for (final t in providersPage.teams) {
-          if (t.id == job.techTeamId) providerName = t.name;
-        }
+      for (final t in providersPage.technicians) {
+        if (t.id == job.technicianProfileId) providerName = t.name;
       }
     }
     final rated = job?.rating != null;
-    final agreedLabel = agreedPriceLabel(job, providersPage);
+    final agreedLabel = agreedPriceLabel(job);
 
     return Scaffold(
       backgroundColor: Colors.white,

@@ -11,7 +11,6 @@ import '../widgets/active_jobs_section.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/application/cerca_controller.dart';
 import '../../../cerca/application/cerca_seed_data.dart';
-import '../../../cerca/application/cerca_state.dart';
 import '../../../cerca/domain/entities/category.dart';
 import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
@@ -19,11 +18,11 @@ import '../../../cerca/presentation/widgets/monogram_avatar.dart';
 import '../../../cerca/presentation/widgets/trade_icon.dart';
 import '../../../cerca/presentation/widgets/verified_badge.dart';
 import '../../../technician/application/providers_controller.dart';
-import '../../../technician/domain/tech_team.dart';
 import '../../../technician/domain/technician.dart';
 
-/// Either a [Technician] or a [TechTeam] — the two provider kinds shown
-/// on the map/list, unified by the fields this screen actually reads.
+/// A provider shown on the map/list, reduced to the fields this screen
+/// reads. Teams were the other kind until project jobs were retired
+/// (docs/qa/vacios-mvp.md, MVP-04).
 sealed class _Provider {
   const _Provider();
 
@@ -41,30 +40,6 @@ sealed class _Provider {
 class _TechnicianProvider extends _Provider {
   const _TechnicianProvider(this.value);
   final Technician value;
-
-  @override
-  int get id => value.id;
-  @override
-  String get name => value.name;
-  @override
-  String get mono => value.mono;
-  @override
-  String get oficio => value.oficio;
-  @override
-  double get rating => value.rating;
-  @override
-  String get distance => value.distance;
-  @override
-  String get priceLabel => value.priceLabel;
-  @override
-  double get pinTop => value.pinTop;
-  @override
-  double get pinLeft => value.pinLeft;
-}
-
-class _TeamProvider extends _Provider {
-  const _TeamProvider(this.value);
-  final TechTeam value;
 
   @override
   int get id => value.id;
@@ -105,19 +80,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(cercaControllerProvider);
     final controller = ref.watch(cercaControllerProvider.notifier);
-    final isPuntual = state.jobKind == JobKind.puntual;
-    final categories = isPuntual ? CercaSeedData.categories : CercaSeedData.projectCategories;
+    const categories = CercaSeedData.categories;
     final userName = ref.watch(authControllerProvider).value?.user.name.trim().split(' ').first ?? '';
     final selectedCategory = ref.watch(selectedCategoryProvider);
     final providersAsync = ref.watch(providersControllerProvider);
     final providersPage = providersAsync.value;
     final List<_Provider> allProviders = providersPage == null
         ? const []
-        : isPuntual
-            ? providersPage.technicians.map(_TechnicianProvider.new).toList()
-            : providersPage.teams.map(_TeamProvider.new).toList();
+        : providersPage.technicians.map(_TechnicianProvider.new).toList();
     final providers = allProviders.where(_matchesSearch).toList();
 
     return Scaffold(
@@ -152,40 +123,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const ActiveJobsSection(),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: AppColors.cercaChipTrack,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _ModeTab(
-                                  label: 'Trabajos puntuales',
-                                  active: isPuntual,
-                                  onTap: () => controller.setJobKind(JobKind.puntual),
-                                ),
-                              ),
-                              Expanded(
-                                child: _ModeTab(
-                                  label: 'Proyectos',
-                                  active: !isPuntual,
-                                  onTap: () => controller.setJobKind(JobKind.proyecto),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
                         TextField(
                           controller: _searchController,
                           onChanged: (value) => setState(() => _query = value),
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
-                            hintText: isPuntual
-                                ? 'Ej.: fuga, electricidad o cerradura'
-                                : 'Ej.: piscina, pozo o construcción',
+                            hintText: 'Ej.: fuga, electricidad o cerradura',
                             hintStyle: CercaText.sora(fontSize: 13, color: AppColors.cercaTextMuted),
                             prefixIcon: const Icon(Icons.search_rounded, color: AppColors.cercaTextSecondary),
                             suffixIcon: _query.isEmpty
@@ -217,11 +160,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: categories.length,
-                            separatorBuilder: (_, _) => SizedBox(width: isPuntual ? 10 : 6),
+                            separatorBuilder: (_, _) => const SizedBox(width: 10),
                             itemBuilder: (context, i) => _CategoryChip(
                               category: categories[i],
                               active: selectedCategory == categories[i].id,
-                              wideLabel: !isPuntual,
                               onTap: () =>
                                   ref.read(selectedCategoryProvider.notifier).toggle(categories[i].id),
                             ),
@@ -248,11 +190,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                isPuntual ? 'Técnicos cerca de ti' : 'Equipos cerca de ti',
+                                'Técnicos cerca de ti',
                                 style: CercaText.sora(fontSize: 15, fontWeight: FontWeight.w600),
                               ),
                               InkWell(
-                                onTap: () => _showAllProviders(context, controller, isPuntual),
+                                onTap: () => _showAllProviders(context, controller),
                                 borderRadius: BorderRadius.circular(18),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -288,8 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
             ),
-            if (isPuntual)
-              Positioned(
+            Positioned(
                 bottom: 20,
                 right: 20,
                 child: InkWell(
@@ -318,29 +259,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _select(BuildContext context, CercaController controller, _Provider provider) {
-    if (provider is _TeamProvider) {
-      controller.selectTeam(provider.id);
-    } else {
-      controller.selectTech(provider.id);
-    }
+    controller.selectTech(provider.id);
     context.push(RoutePaths.providerProfile);
   }
 
-  Future<List<_Provider>> _loadAllProviders(bool isPuntual) async {
+  Future<List<_Provider>> _loadAllProviders() async {
     final page = await ref.read(technicianRepositoryProvider).getProviders();
-    return isPuntual
-        ? page.technicians.map(_TechnicianProvider.new).toList()
-        : page.teams.map(_TeamProvider.new).toList();
+    return page.technicians.map(_TechnicianProvider.new).toList();
   }
 
-  void _showAllProviders(BuildContext context, CercaController controller, bool isPuntual) {
+  void _showAllProviders(BuildContext context, CercaController controller) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _AllProvidersSheet(
-        title: isPuntual ? 'Todos los técnicos' : 'Todos los equipos',
-        providers: _loadAllProviders(isPuntual),
+        title: 'Todos los técnicos',
+        providers: _loadAllProviders(),
         onSelect: (provider) {
           ref.read(selectedCategoryProvider.notifier).clear();
           Navigator.of(sheetContext).pop();
@@ -514,50 +449,21 @@ class _EmptySearch extends StatelessWidget {
   }
 }
 
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({required this.label, required this.active, required this.onTap});
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? AppColors.cercaPrimary : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(
-          label,
-          style: CercaText.sora(fontSize: 12.5, fontWeight: FontWeight.w700, color: active ? Colors.white : AppColors.cercaTextSecondary),
-        ),
-      ),
-    );
-  }
-}
-
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.category,
     required this.active,
     required this.onTap,
-    this.wideLabel = false,
   });
 
   final Category category;
   final bool active;
   final VoidCallback onTap;
-  final bool wideLabel;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: wideLabel ? 82 : 64,
+      width: 64,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
@@ -579,42 +485,24 @@ class _CategoryChip extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            if (wideLabel)
-              SizedBox(
-                width: double.infinity,
-                height: 28,
+            SizedBox(
+              width: double.infinity,
+              height: 14,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
                 child: Text(
-                  category.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  category.shortLabel,
+                  maxLines: 1,
+                  softWrap: false,
                   style: CercaText.sora(
                     fontSize: 10.5,
-                    height: 1.2,
                     color: active ? AppColors.cercaPrimary : AppColors.cercaTextSecondary,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
-              )
-            else
-              SizedBox(
-                width: double.infinity,
-                height: 14,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.center,
-                  child: Text(
-                    category.shortLabel,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: CercaText.sora(
-                      fontSize: 10.5,
-                      color: active ? AppColors.cercaPrimary : AppColors.cercaTextSecondary,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                  ),
-                ),
               ),
+            ),
           ],
         ),
       ),
@@ -634,18 +522,14 @@ class _MapPreview extends StatefulWidget {
 class _MapPreviewState extends State<_MapPreview> {
   static const _limaCenter = LatLng(-12.075, -77.045);
 
-  // Demo locations intentionally placed on urban land in Lima. Technician
-  // and team ids overlap, so each provider kind has its own coordinates.
+  // Demo locations placed on urban land in Lima. The backend stores no
+  // coordinates yet, so these are placeholders until real locations land
+  // (docs/qa/vacios-mvp.md, MVP-02).
   static const _technicianLocations = <int, LatLng>{
     1: LatLng(-12.1219, -77.0305), // Miraflores
     2: LatLng(-12.1072, -76.9990), // San Borja
     3: LatLng(-12.0750, -77.0450), // Jesús María
     4: LatLng(-12.1450, -76.9910), // Santiago de Surco
-  };
-  static const _teamLocations = <int, LatLng>{
-    1: LatLng(-12.0777, -77.0636), // Pueblo Libre
-    2: LatLng(-12.0867, -76.9282), // La Molina
-    3: LatLng(-12.0064, -77.0716), // Los Olivos
   };
 
   LatLng? _userLocation;
@@ -711,12 +595,8 @@ class _MapPreviewState extends State<_MapPreview> {
     }
   }
 
-  LatLng _providerLocation(_Provider provider) {
-    if (provider is _TechnicianProvider) {
-      return _technicianLocations[provider.id] ?? _limaCenter;
-    }
-    return _teamLocations[provider.id] ?? _limaCenter;
-  }
+  LatLng _providerLocation(_Provider provider) =>
+      _technicianLocations[provider.id] ?? _limaCenter;
 
   void _openFullMap() {
     // Root navigator: full screen, above the Inicio/Cuenta bottom bar.

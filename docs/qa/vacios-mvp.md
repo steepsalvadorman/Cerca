@@ -10,6 +10,29 @@ impide lanzar.
 
 Todo hallazgo se verificó leyendo el código y cita `archivo:línea`. No se ejecutó la app ni el backend.
 
+## Estado de implementación
+
+### ✅ Semana 1 (aplicada y probada)
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-04** | No se pueden crear trabajos `project` (`ProjectsUnavailable`, 400). La migración `0019` cancela los proyectos abiertos. `/providers` devuelve `teams: []` para no romper builds viejas de la app. En Flutter se quitaron el selector Puntual/Proyectos, las pantallas de cotización de proyecto y de comisión, y el modelo `TechTeam` | `tests/mvp_launch_gates.rs` (2 pruebas). La migración se probó a mano sobre una base con proyectos abiertos y terminados |
+| **MVP-05** | Aceptar un directo exige `is_verified` (`TechnicianNotVerified`, 403); rechazarlo sigue permitido. Crear un directo hacia un técnico sin verificar o inexistente responde `TechnicianUnavailable` (409), y antes eso era un 500 por la FK. `/providers` lista solo técnicos verificados. Los créditos de bienvenida se otorgan en la primera lectura del monedero **después** de la verificación, y "Mis créditos" lo explica | `tests/mvp_launch_gates.rs` (7 pruebas) |
+| **MVP-20/21** | `CercaSeedData` quedó como catálogo sin personas ni dinero (oficios, documentos, pasos, días). Se borraron los técnicos, equipos, ofertas, comisiones, direcciones e historial de demostración. El estado del prototipo (`CercaState`) se redujo a lo que usan las pantallas, entre otras cosas quitando los documentos que arrancaban como "subidos" y el pago simulado | `test/cerca_format_test.dart` falla si el catálogo vuelve a tener precios o proveedores |
+
+Suites: backend 170 → **179** pruebas, Flutter 25 → **24** (se quitaron 4 pruebas de los precios
+semilla que ya no existen y se agregaron 3). `flutter analyze` sin avisos y clippy sin avisos nuevos.
+
+### 🔜 Pendiente de la semana 1
+
+- **MVP-08 (despliegue).** Requiere elegir el proveedor y cargar los secretos, y eso no se puede hacer
+  desde el código.
+- **Pines del mapa.** El Home sigue ubicando a los técnicos con ids 1-4 en coordenadas de ejemplo, y al
+  resto en el centro de Lima. Se reemplazan con MVP-02 (semana 2), porque el backend aún no guarda
+  ubicaciones.
+- **`activeJobController.payFee` y `POST /jobs/{id}/pay`** ya no los llama ninguna pantalla. Se retiran
+  con MVP-19.
+
 ---
 
 ## 0. Resumen
@@ -240,8 +263,8 @@ debería notificarse (MVP-01) y, en los directos, sugerir "publicar como licitac
 ### MVP-12 · El trabajo directo no tiene precio 🟠
 
 Solo la licitación fija `agreed_price` (`assign_winner`). En un directo queda `None` y la app muestra
-"Por confirmar" en el seguimiento, la calificación y el historial (`agreed_price_label.dart:14`). No hay
-endpoint para proponerlo ni para aceptarlo.
+"Directo con el técnico" en el seguimiento, la calificación y el historial (`agreed_price_label.dart`):
+el cliente no ve ningún monto. No hay endpoint para proponerlo ni para aceptarlo.
 
 **Solución mínima.** Que el técnico indique un precio estimado al aceptar (`POST /jobs/{id}/accept` con
 `{price, eta}`), igual que en una oferta. Así ambos modos tienen el mismo contrato y el cliente sabe
@@ -268,10 +291,11 @@ puja y la aceptación con 403. Puede vivir en el mismo binario CLI que `verify_t
   calidad más allá de `rating DESC`.
 - El técnico no puede responder una reseña, y nadie puede moderarla.
 
-### MVP-15 · La verificación no se invalida cuando cambian los datos 🟠
+### MVP-15 · La verificación no se invalida cuando cambia el oficio 🟠
 
-- Cuando un técnico ya verificado vuelve a subir un documento, el nuevo archivo reemplaza al revisado y
-  `is_verified` sigue en `true` (`upload_document.rs:251-256` ya no toca la verificación).
+Volver a subir un documento obligatorio **sí** retira la verificación
+(`postgres_technician_repository.rs:271-277`, probado en `document_upload.rs:429`). Lo que sigue abierto:
+
 - Un técnico verificado como electricista puede cambiar su `oficio` y sus `categories` a gas o a
   cualquier otra cosa sin nueva revisión (`save_profile.rs:40-46`).
 - El revisor no tiene cómo **ver** los documentos: `verify_technician --list` muestra nombre y correo,
@@ -279,8 +303,8 @@ puja y la aceptación con 403. Puede vivir en el mismo binario CLI que `verify_t
 - No existe el estado "rechazado" ni un motivo que se le muestre al técnico (GAP-31, a medias), así que
   un técnico rechazado no sabe qué corregir.
 
-**Solución.** Volver a subir un documento obligatorio, o cambiar de oficio, pone `is_verified = false` y
-deja el perfil "en revisión". Además, `verify_technician --show <id>` imprime URLs firmadas de 10
+**Solución.** Cambiar de oficio o de categorías pone `is_verified = false` y deja el perfil "en
+revisión", igual que ya ocurre al volver a subir un documento. Además, `verify_technician --show <id>` imprime URLs firmadas de 10
 minutos, y un `--reject <id> --reason` guarda el motivo que la app muestra en Documentos.
 
 ### MVP-16 · Las compras de créditos pueden quedar `pending` para siempre 🟠
@@ -385,7 +409,7 @@ Calculado para una persona. Cada bloque deja algo que se puede probar.
 6. `an_unanswered_direct_job_expires_and_frees_the_clients_slot` (MVP-11)
 7. `a_technician_who_withdraws_keeps_no_refund` (MVP-09)
 8. `cancelling_after_a_no_show_does_not_refund_the_technician` (MVP-09, una vez decidida la regla)
-9. `re_uploading_a_mandatory_document_clears_verification` (MVP-15)
+9. `changing_trade_clears_verification` (MVP-15)
 10. `a_deleted_account_cannot_log_in_and_its_documents_are_gone` (MVP-06)
 11. `a_suspended_user_is_refused_with_a_valid_token` (MVP-13, MVP-22)
 12. `a_pending_purchase_is_completed_by_the_culqi_webhook_once` (MVP-16)

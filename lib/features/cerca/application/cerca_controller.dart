@@ -1,83 +1,37 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/application/auth_controller.dart';
-import '../domain/entities/doc_requirement.dart';
-import '../domain/entities/fee_type.dart';
-import '../domain/entities/job_offer.dart';
-import '../domain/entities/service_provider.dart';
-import 'cerca_seed_data.dart';
 import 'cerca_state.dart';
 
 part 'cerca_controller.g.dart';
 
-/// Single shared session controller for the whole Cerca flow, mirroring the
-/// prototype's single `Component.state` object: every screen reads and
-/// mutates the same state, so it must stay alive across navigation instead
-/// of being auto-disposed when a screen unmounts.
+/// UI selections shared across screens: which technician the client is
+/// looking at, how offers are sorted, the rating being drafted, and the
+/// technician's profile form.
+///
+/// This used to mirror the whole prototype state, including a fake
+/// payment, a fee schedule, project teams and document statuses that
+/// started out as "uploaded". None of it reached the backend; the real
+/// values now come from the API (docs/qa/vacios-mvp.md, MVP-20).
+///
+/// Kept alive across navigation, so it must also be reset on sign-out.
 @Riverpod(keepAlive: true)
 class CercaController extends _$CercaController {
   @override
   CercaState build() {
-    // This object is deliberately kept alive across navigation, which
-    // also means it survives sign-out: without this, the next account
-    // inherits the previous one's trade categories, coverage radius,
-    // chosen payment method and rating.
+    // Without this, the next account would inherit the previous one's
+    // trade categories, coverage radius and drafted rating.
     ref.listen(authControllerProvider, (_, next) {
       if (next.value == null) state = const CercaState();
     });
     return const CercaState();
   }
 
-  void setLoginName(String name) => state = state.copyWith(loginName: name);
-
-  void startLoginAnimation() => state = state.copyWith(loginAnimating: true);
-
-  void finishLoginAnimation() => state = state.copyWith(loginAnimating: false);
-
-  void selectTech(int id) =>
-      state = state.copyWith(selectedTechId: id, viewingTeam: false);
-
-  void selectTeam(int id) =>
-      state = state.copyWith(selectedTeamId: id, viewingTeam: true);
-
-  void setJobKind(JobKind kind) => state = state.copyWith(jobKind: kind);
-
-  void toggleMobility() =>
-      state = state.copyWith(mobilityIncluded: !state.mobilityIncluded);
-
-  void toggleDoc(String key) {
-    final current = state.docs[key] ?? DocStatus.pending;
-    final next = current == DocStatus.uploaded
-        ? DocStatus.pending
-        : DocStatus.uploaded;
-    state = state.copyWith(docs: {...state.docs, key: next});
-  }
-
-  void submitDocs() => state = state.copyWith(docsSubmitted: true);
+  void selectTech(int id) => state = state.copyWith(selectedTechId: id);
 
   void setSort(SortBy sort) => state = state.copyWith(sortBy: sort);
 
-  /// The client owes nothing for an auction (the winner pays a credit).
-  void chooseOffer() =>
-      state = state.copyWith(feeType: FeeType.bidding, feePaid: true);
-
-  void acceptDirect() =>
-      state = state.copyWith(feeType: FeeType.direct, feePaid: true);
-
-  void requestProjectVisit() =>
-      state = state.copyWith(feeType: FeeType.project, feePaid: true);
-
-  void payFee() => state = state.copyWith(feePaid: true, jobStep: 0);
-
-  void advanceJob() =>
-      state = state.copyWith(jobStep: (state.jobStep + 1).clamp(0, 3));
-
-  void setPayment(PaymentMethodKind method) =>
-      state = state.copyWith(payment: method);
-
   void setRating(int n) => state = state.copyWith(rating: n);
-
-  void confirmPayment() => state = state.copyWith(paymentDone: true);
 
   void toggleTechCategory(String id) {
     final next = {...state.techCategories};
@@ -91,76 +45,5 @@ class CercaController extends _$CercaController {
     final next = {...state.availableDays};
     if (!next.remove(day)) next.add(day);
     state = state.copyWith(availableDays: next);
-  }
-
-  void saveTechProfile() => state = state.copyWith(techProfileSaved: true);
-
-  void saveClientProfile() =>
-      state = state.copyWith(clientProfileSaved: true);
-
-  // --- Computed view data, recomputed from current state on every read
-  // (equivalent to the prototype's `renderVals()`). ---
-
-  ServiceProvider get selectedProvider {
-    if (state.viewingTeam) {
-      return CercaSeedData.teams.firstWhere(
-        (t) => t.id == state.selectedTeamId,
-        orElse: () => CercaSeedData.teams.first,
-      );
-    }
-    return CercaSeedData.technicians.firstWhere(
-      (t) => t.id == state.selectedTechId,
-      orElse: () => CercaSeedData.technicians.first,
-    );
-  }
-
-  int get uploadedDocsCount =>
-      state.docs.values.where((v) => v == DocStatus.uploaded).length;
-
-  /// Progress counts only the mandatory documents. `seguro` is optional,
-  /// so dividing by the whole list left a technician who had uploaded
-  /// everything required reading "3 de 4" forever — the backend calls that
-  /// state verified (`MANDATORY_DOCUMENT_KEYS`).
-  bool get allDocsUploaded =>
-      uploadedDocsCount >= CercaSeedData.mandatoryDocRequirements.length;
-
-  double get docsProgress => (uploadedDocsCount /
-          CercaSeedData.mandatoryDocRequirements.length)
-      .clamp(0.0, 1.0);
-
-  FeeConfig get currentFeeConfig => CercaSeedData.feeConfig[state.feeType]!;
-
-  List<JobOffer> get sortedOffers {
-    final list = [...CercaSeedData.offers];
-    if (state.sortBy == SortBy.price) {
-      list.sort((a, b) => a.price.compareTo(b.price));
-    } else {
-      list.sort((a, b) => b.rating.compareTo(a.rating));
-    }
-    return list;
-  }
-
-  int get projectMobilityCost {
-    final provider = selectedProvider;
-    if (provider is! TechTeam) return 0;
-    return state.mobilityIncluded ? provider.mobilityCost : 0;
-  }
-
-  int get projectTotal {
-    final provider = selectedProvider;
-    if (provider is! TechTeam) return 0;
-    return provider.laborCost + provider.materialsCost + projectMobilityCost;
-  }
-
-  String get loginInitial =>
-      state.loginName.trim().isEmpty ? '?' : state.loginName.trim()[0].toUpperCase();
-
-  String get loginButtonLabel {
-    if (state.loginAnimating) return '';
-    if (state.loginRemembered) {
-      final firstName = state.loginName.trim().split(' ').first;
-      return 'Continuar como $firstName';
-    }
-    return 'Ingresar';
   }
 }

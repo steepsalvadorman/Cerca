@@ -4,15 +4,16 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
-import '../domain/tech_team.dart';
 import '../domain/technician.dart';
 import '../domain/technician_document.dart';
 
+/// The technicians a client can hire from. The backend lists only
+/// verified ones (docs/qa/vacios-mvp.md, MVP-05). Its `teams` field is
+/// ignored: project jobs are retired (MVP-04) and it is always empty.
 class ProvidersPage {
-  const ProvidersPage({required this.technicians, required this.teams});
+  const ProvidersPage({required this.technicians});
 
   final List<Technician> technicians;
-  final List<TechTeam> teams;
 }
 
 /// A permission slip to upload one document: where to `PUT` the bytes,
@@ -39,7 +40,6 @@ class TechnicianRepository {
       final data = response.data as Map<String, dynamic>;
       return ProvidersPage(
         technicians: (data['technicians'] as List).map((e) => Technician.fromJson(e as Map<String, dynamic>)).toList(),
-        teams: (data['teams'] as List).map((e) => TechTeam.fromJson(e as Map<String, dynamic>)).toList(),
       );
     } on DioException catch (e) {
       throw apiExceptionOf(e);

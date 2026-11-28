@@ -27,7 +27,7 @@ pub async fn create_job(
 ) -> Result<(StatusCode, Json<JobView>), AppError> {
     body.validate()?;
 
-    let use_case = CreateJobUseCase::new(state.job_repository.clone());
+    let use_case = CreateJobUseCase::new(state.job_repository.clone(), state.technician_repository.clone());
     let job = use_case
         .execute(CreateJobInput {
             client_id: current_user.user_id,

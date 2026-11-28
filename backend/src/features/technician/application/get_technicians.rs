@@ -17,8 +17,12 @@ impl GetProvidersUseCase {
     }
 
     pub async fn execute(&self, category: Option<String>) -> Result<ListProvidersOutput, TechnicianError> {
+        // Only verified technicians are listed (the repository filters):
+        // the list is what a client hires from, and a direct hire to an
+        // unreviewed account is refused anyway (vacios-mvp.md, MVP-05).
         let technicians = self.technician_repo.list_profiles(category.as_deref()).await?;
-        let teams = self.technician_repo.list_teams().await?;
-        Ok(ListProvidersOutput { technicians, teams })
+        // Teams are retired with project jobs (MVP-04). The field stays,
+        // empty, so app builds that still read it keep parsing.
+        Ok(ListProvidersOutput { technicians, teams: Vec::new() })
     }
 }

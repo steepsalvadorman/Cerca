@@ -8,24 +8,42 @@ part of 'cerca_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Single shared session controller for the whole Cerca flow, mirroring the
-/// prototype's single `Component.state` object: every screen reads and
-/// mutates the same state, so it must stay alive across navigation instead
-/// of being auto-disposed when a screen unmounts.
+/// UI selections shared across screens: which technician the client is
+/// looking at, how offers are sorted, the rating being drafted, and the
+/// technician's profile form.
+///
+/// This used to mirror the whole prototype state, including a fake
+/// payment, a fee schedule, project teams and document statuses that
+/// started out as "uploaded". None of it reached the backend; the real
+/// values now come from the API (docs/qa/vacios-mvp.md, MVP-20).
+///
+/// Kept alive across navigation, so it must also be reset on sign-out.
 
 @ProviderFor(CercaController)
 final cercaControllerProvider = CercaControllerProvider._();
 
-/// Single shared session controller for the whole Cerca flow, mirroring the
-/// prototype's single `Component.state` object: every screen reads and
-/// mutates the same state, so it must stay alive across navigation instead
-/// of being auto-disposed when a screen unmounts.
+/// UI selections shared across screens: which technician the client is
+/// looking at, how offers are sorted, the rating being drafted, and the
+/// technician's profile form.
+///
+/// This used to mirror the whole prototype state, including a fake
+/// payment, a fee schedule, project teams and document statuses that
+/// started out as "uploaded". None of it reached the backend; the real
+/// values now come from the API (docs/qa/vacios-mvp.md, MVP-20).
+///
+/// Kept alive across navigation, so it must also be reset on sign-out.
 final class CercaControllerProvider
     extends $NotifierProvider<CercaController, CercaState> {
-  /// Single shared session controller for the whole Cerca flow, mirroring the
-  /// prototype's single `Component.state` object: every screen reads and
-  /// mutates the same state, so it must stay alive across navigation instead
-  /// of being auto-disposed when a screen unmounts.
+  /// UI selections shared across screens: which technician the client is
+  /// looking at, how offers are sorted, the rating being drafted, and the
+  /// technician's profile form.
+  ///
+  /// This used to mirror the whole prototype state, including a fake
+  /// payment, a fee schedule, project teams and document statuses that
+  /// started out as "uploaded". None of it reached the backend; the real
+  /// values now come from the API (docs/qa/vacios-mvp.md, MVP-20).
+  ///
+  /// Kept alive across navigation, so it must also be reset on sign-out.
   CercaControllerProvider._()
     : super(
         from: null,
@@ -53,12 +71,18 @@ final class CercaControllerProvider
   }
 }
 
-String _$cercaControllerHash() => r'9b40c30e0b39e37368873bdef1b8f607f466ea35';
+String _$cercaControllerHash() => r'241d51e56440a212eabdcf33299b519a4f66e5fe';
 
-/// Single shared session controller for the whole Cerca flow, mirroring the
-/// prototype's single `Component.state` object: every screen reads and
-/// mutates the same state, so it must stay alive across navigation instead
-/// of being auto-disposed when a screen unmounts.
+/// UI selections shared across screens: which technician the client is
+/// looking at, how offers are sorted, the rating being drafted, and the
+/// technician's profile form.
+///
+/// This used to mirror the whole prototype state, including a fake
+/// payment, a fee schedule, project teams and document statuses that
+/// started out as "uploaded". None of it reached the backend; the real
+/// values now come from the API (docs/qa/vacios-mvp.md, MVP-20).
+///
+/// Kept alive across navigation, so it must also be reset on sign-out.
 
 abstract class _$CercaController extends $Notifier<CercaState> {
   CercaState build();

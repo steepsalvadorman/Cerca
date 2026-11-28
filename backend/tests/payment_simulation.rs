@@ -112,7 +112,7 @@ async fn bidding_job_ready_to_pay(pool: &PgPool) -> (Uuid, Uuid) {
     let client_id = create_user(pool, "client").await;
     let (tech_user_id, _) = create_technician(pool).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,

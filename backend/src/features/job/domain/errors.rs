@@ -24,8 +24,19 @@ pub enum JobError {
     /// was only ever a badge in the UI: an unverified account could bid,
     /// win, and be hired. Verification has to gate the action the badge
     /// vouches for, or it means nothing (GAP-05/GAP-20).
-    #[error("necesitas completar tu verificación antes de ofertar")]
+    #[error("necesitas completar tu verificación antes de ofertar o aceptar trabajos")]
     TechnicianNotVerified,
+
+    /// A direct hire named a technician who cannot take it: no such
+    /// profile, or one nobody has reviewed yet. Clients only ever see
+    /// verified technicians, so this is a stale list or a forged id.
+    #[error("este técnico no está disponible para recibir solicitudes")]
+    TechnicianUnavailable,
+
+    /// Project jobs are retired for the MVP: the teams they named were
+    /// seed data with nobody behind them (vacios-mvp.md, MVP-04).
+    #[error("los proyectos todavía no están disponibles")]
+    ProjectsUnavailable,
 
     /// Another request changed this job between our read and our write.
     ///

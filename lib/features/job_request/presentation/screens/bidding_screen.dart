@@ -40,7 +40,6 @@ class _BiddingScreenState extends ConsumerState<BiddingScreen> {
       if (jobId == null) throw const ApiException(message: 'No se encontró la solicitud.');
       await ref.read(jobRepositoryProvider).chooseOffer(jobId, offer.id);
       ref.invalidate(activeJobControllerProvider);
-      ref.read(cercaControllerProvider.notifier).chooseOffer();
       if (!mounted) return;
       // Nothing to pay: picking the offer starts the job (the technician
       // pays Cerca with a credit), so straight to tracking.

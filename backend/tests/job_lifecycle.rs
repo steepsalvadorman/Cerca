@@ -49,7 +49,7 @@ async fn creating_a_job_computes_the_fee_server_side(pool: PgPool) {
     let job_repo: Arc<dyn JobRepository> = Arc::new(PostgresJobRepository::new(pool.clone()));
     let client_id = create_user(&pool, "client").await;
 
-    let job = CreateJobUseCase::new(job_repo)
+    let job = CreateJobUseCase::new(job_repo, std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,
@@ -81,7 +81,7 @@ async fn creating_a_job_rejects_incompatible_provider_assignments(pool: PgPool) 
         ("bidding", None, Some(1)),
         ("project", Some(1), None),
     ] {
-        let result = CreateJobUseCase::new(repo.clone())
+        let result = CreateJobUseCase::new(repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
             .execute(CreateJobInput {
                 client_id,
                 technician_profile_id,
@@ -105,7 +105,7 @@ async fn choosing_an_offer_assigns_the_technician_and_records_the_price(pool: Pg
     let tech_user_id = create_user(&pool, "technician").await;
     let tech_profile_id = create_technician_profile(&pool, tech_user_id).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,
@@ -152,7 +152,7 @@ async fn paying_the_fee_activates_the_job_and_advancing_completes_it(pool: PgPoo
     let tech_user_id = create_user(&pool, "technician").await;
     let tech_profile_id = create_technician_profile(&pool, tech_user_id).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: Some(tech_profile_id),
@@ -202,7 +202,7 @@ async fn a_technician_not_assigned_to_a_job_cannot_advance_it(pool: PgPool) {
     let stranger_tech_user_id = create_user(&pool, "technician").await;
     create_technician_profile(&pool, stranger_tech_user_id).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: Some(assigned_tech_profile_id),
@@ -237,7 +237,7 @@ async fn rating_a_job_updates_the_technicians_average(pool: PgPool) {
     let tech_user_id = create_user(&pool, "technician").await;
     let tech_profile_id = create_technician_profile(&pool, tech_user_id).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: Some(tech_profile_id),
@@ -285,7 +285,7 @@ async fn picking_an_offer_starts_the_job_and_debits_the_winner_one_credit(pool: 
     let tech_user_id = create_user(&pool, "technician").await;
     let tech_profile_id = create_technician_profile(&pool, tech_user_id).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,
@@ -348,7 +348,7 @@ async fn a_technician_without_free_credits_cannot_bid(pool: PgPool) {
 
     let mut results = Vec::new();
     for _ in 0..=WELCOME_CREDITS {
-        let job = CreateJobUseCase::new(job_repo.clone())
+        let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
             .execute(CreateJobInput {
                 client_id,
                 technician_profile_id: None,

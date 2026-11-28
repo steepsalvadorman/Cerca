@@ -1,5 +1,3 @@
-enum DocStatus { uploaded, pending }
-
 /// One document a technician can upload to get verified (e.g. "Cédula").
 class DocRequirement {
   const DocRequirement({
