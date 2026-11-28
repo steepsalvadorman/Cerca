@@ -198,8 +198,8 @@ impl TechnicianRepository for PostgresTechnicianRepository {
              tp.pin_top, tp.pin_left, tp.coverage_km, tp.available_days, tp.categories, tp.is_verified \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
-             WHERE $1 IS NULL OR $1 = ANY(tp.categories) \
-             ORDER BY tp.is_verified DESC, tp.rating DESC, tp.id LIMIT 200",
+             WHERE tp.is_verified AND ($1 IS NULL OR $1 = ANY(tp.categories)) \
+             ORDER BY tp.rating DESC, tp.id LIMIT 200",
         )
         .bind(category)
         .fetch_all(&self.pool)

@@ -10,6 +10,12 @@ use crate::features::credits::domain::{
 /// Grants the welcome credits (once — a partial unique index makes the
 /// second insert a no-op) and reads the wallet.
 ///
+/// The grant waits for verification: handing them out on the first read
+/// gave every new account three free credits before anyone had looked at
+/// its documents, which made a throwaway account worth creating
+/// (vacios-mvp.md, MVP-05). The first read after `verify_technician`
+/// approves the profile is what grants them.
+///
 /// Shared with the job repository, which needs the same answer to decide
 /// whether a technician may bid.
 pub async fn read_wallet(pool: &PgPool, technician_profile_id: i32) -> Result<Wallet, sqlx::Error> {
@@ -22,7 +28,8 @@ pub async fn read_wallet(pool: &PgPool, technician_profile_id: i32) -> Result<Wa
 /// about to change. See `PostgresJobRepository::add_job_offer`.
 pub async fn wallet_on(conn: &mut PgConnection, technician_profile_id: i32) -> Result<Wallet, sqlx::Error> {
     sqlx::query(
-        "INSERT INTO credit_ledger (technician_profile_id, delta, reason) VALUES ($1, $2, 'welcome') \
+        "INSERT INTO credit_ledger (technician_profile_id, delta, reason) \
+         SELECT id, $2, 'welcome' FROM technician_profiles WHERE id = $1 AND is_verified \
          ON CONFLICT (technician_profile_id) WHERE reason = 'welcome' DO NOTHING",
     )
     .bind(technician_profile_id)

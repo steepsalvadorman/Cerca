@@ -136,19 +136,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     String providerName = conversation?.counterpartName ?? '';
     String providerMono = conversation?.counterpartMono ?? '?';
     if (conversation == null && !isTechnician && providersPage != null && job != null) {
-      if (job.technicianProfileId != null) {
-        for (final t in providersPage.technicians) {
-          if (t.id == job.technicianProfileId) {
-            providerName = t.name;
-            providerMono = t.mono;
-          }
-        }
-      } else if (job.techTeamId != null) {
-        for (final t in providersPage.teams) {
-          if (t.id == job.techTeamId) {
-            providerName = t.name;
-            providerMono = t.mono;
-          }
+      for (final t in providersPage.technicians) {
+        if (t.id == job.technicianProfileId) {
+          providerName = t.name;
+          providerMono = t.mono;
         }
       }
     }

@@ -19,8 +19,6 @@ class RoutePaths {
   static const String jobMode = '/job/mode';
   static const String jobDirect = '/job/direct';
   static const String jobBidding = '/job/bidding';
-  static const String jobProjectQuote = '/job/project-quote';
-  static const String jobFee = '/job/fee';
   static const String chat = '/chat';
   static const String clientChats = '/chats';
   static const String technicianChats = '/tech/chats';

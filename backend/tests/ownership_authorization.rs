@@ -115,7 +115,7 @@ async fn bidding_job_with_chosen_technician(pool: &PgPool) -> JobFixture {
     let owner_id = create_user(pool, "client").await;
     let (assigned_tech_id, _) = create_technician(pool).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id: owner_id,
             technician_profile_id: None,

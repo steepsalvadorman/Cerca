@@ -8,7 +8,7 @@ use super::wallet::Wallet;
 #[async_trait]
 pub trait CreditRepository: Send + Sync {
     /// Reads the wallet, granting the one-time welcome credits first if
-    /// this technician never had them.
+    /// this technician is verified and never had them.
     async fn wallet(&self, technician_profile_id: i32) -> Result<Wallet, CreditError>;
     async fn find_purchase(&self, id: Uuid) -> Result<Option<CreditPurchase>, CreditError>;
     async fn create_purchase(&self, purchase: &CreditPurchase) -> Result<(), CreditError>;

@@ -1,9 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cerca/features/cerca/application/cerca_format.dart';
 import 'package:cerca/features/cerca/application/cerca_seed_data.dart';
-import 'package:cerca/features/cerca/domain/entities/fee_type.dart';
-import 'package:cerca/features/cerca/domain/entities/service_provider.dart';
 
 /// `formatSoles` is pure and had no test at all, which is how the CLP/S
 /// mix-up in the seed data survived (GAP-95): money formatting and money
@@ -47,70 +47,39 @@ void main() {
     });
   });
 
-  /// The regression test for GAP-95.
+  /// The regression test for GAP-95 and MVP-20.
   ///
-  /// The seed carried the prototype's Chilean-peso figures while the
-  /// backend had already been migrated to soles, so the same team rendered
-  /// as "S/ 1,265,000.00" from the client and "S/ 5,110.00" from the API.
-  /// These assertions tie the two representations together: the displayed
-  /// label must equal the sum of the cost components, and both must be in
-  /// soles.
-  group('seed money is coherent and in soles', () {
-    /// Strips the "Desde " prefix and the trailing ".00" that
-    /// `formatSoles` always appends, so a label and the sum of the parts
-    /// can be compared as amounts.
-    String normalize(String label) {
-      final withoutPrefix = label.replaceFirst('Desde ', '').trim();
-      return withoutPrefix.endsWith('.00')
-          ? withoutPrefix.substring(0, withoutPrefix.length - 3)
-          : withoutPrefix;
-    }
+  /// The seed once carried the prototype's Chilean-peso prices, and later
+  /// demo technicians, teams and offers that screens fell back to as if
+  /// they were real. People and money now come only from the API, so the
+  /// catalog must not grow them back.
+  group('the fixed catalog holds no people and no money', () {
+    // Code only: the doc comment explains what used to live here.
+    final source = File('lib/features/cerca/application/cerca_seed_data.dart')
+        .readAsLinesSync()
+        .where((line) => !line.trimLeft().startsWith('//'))
+        .join('\n');
 
-    test('every team price label matches the sum of its cost components', () {
-      for (final TechTeam team in CercaSeedData.teams) {
-        final total = team.laborCost + team.materialsCost + team.mobilityCost;
-        expect(
-          normalize(team.priceLabel),
-          normalize(formatSoles(total)),
-          reason: '${team.name} advertises "${team.priceLabel}" but its parts add up to '
-              '${formatSoles(total)}',
-        );
+    test('no money literal', () {
+      expect(source, isNot(matches(RegExp(r'S/ ?\d|\$ ?\d'))));
+      expect(source, isNot(contains('price')));
+      expect(source, isNot(contains('Cost')));
+    });
+
+    test('no demo providers or offers', () {
+      for (final word in ['Technician(', 'TechTeam(', 'JobOffer(', 'rating:']) {
+        expect(source, isNot(contains(word)), reason: word);
       }
     });
 
-    test('no seed money literal is still in Chilean pesos', () {
-      final moneyStrings = <String>[
-        ...CercaSeedData.technicians.map((t) => t.priceLabel),
-        ...CercaSeedData.teams.map((t) => t.priceLabel),
-        ...CercaSeedData.clientHistory.map((h) => h.price),
-      ];
-
-      for (final value in moneyStrings) {
-        if (value == '—') continue; // "no price", not an amount
-        expect(
-          value,
-          contains('S/'),
-          reason: '"$value" is not a soles amount — the CLP prototype figures were '
-              'left behind once and rendered ~250x too large',
-        );
-        expect(
-          value,
-          isNot(contains(r'$')),
-          reason: '"$value" still uses the Chilean peso symbol',
-        );
-      }
-    });
-
-    test('cost components are in a plausible soles range', () {
-      for (final TechTeam team in CercaSeedData.teams) {
-        for (final amount in [team.laborCost, team.materialsCost, team.mobilityCost]) {
-          expect(
-            amount,
-            lessThan(100000),
-            reason: 'a cost component of $amount looks like the old CLP scale',
-          );
-          expect(amount, greaterThan(0));
-        }
+    test('offers only trades the backend accepts', () {
+      const backendTrades = {
+        'gasfiteria', 'electricidad', 'carpinteria', 'pintura', 'cerrajeria',
+        'electrodomesticos', 'jardineria', 'climatizacion',
+        'piscinas', 'pozos', 'tarrajeo', 'construccion',
+      };
+      for (final category in CercaSeedData.categories) {
+        expect(backendTrades, contains(category.id));
       }
     });
   });
@@ -138,19 +107,6 @@ void main() {
       for (final requirement in CercaSeedData.mandatoryDocRequirements) {
         expect(allKeys, contains(requirement.key));
       }
-    });
-  });
-
-  /// The bidding fee is owned by the backend (`fee_amount_for`); the client
-  /// copy is only a fallback for before the job has loaded. If it drifts,
-  /// the button advertises one price and the API charges another (GAP-55).
-  group('fee fallback', () {
-    // Clients pay nothing since migration 0016: the technician pays a
-    // credit when they win (`fee_amount_for` in the backend returns 0).
-    test('matches the backend schedule: every kind is free for the client', () {
-      expect(CercaSeedData.feeConfig[FeeType.bidding]!.amount, 0);
-      expect(CercaSeedData.feeConfig[FeeType.direct]!.amount, 0);
-      expect(CercaSeedData.feeConfig[FeeType.project]!.amount, 0);
     });
   });
 }

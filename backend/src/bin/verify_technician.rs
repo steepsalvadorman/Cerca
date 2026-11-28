@@ -6,6 +6,10 @@
 //! the right type exists (security audit run-1). Until there is an admin
 //! panel, this is the review step.
 //!
+//! Approving is also what unlocks the welcome credits: they are granted on
+//! the technician's next wallet read, once and only once verified
+//! (docs/qa/vacios-mvp.md, MVP-05).
+//!
 //! ```bash
 //! cargo run --bin verify_technician -- --list            # profiles awaiting review
 //! cargo run --bin verify_technician -- --profile-id 12   # approve
@@ -95,4 +99,7 @@ async fn main() {
         std::process::exit(1);
     }
     println!("Profile {profile_id}: is_verified = {}", !revoke);
+    if !revoke {
+        println!("The welcome credits are granted the next time this technician opens their wallet.");
+    }
 }

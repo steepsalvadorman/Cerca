@@ -366,19 +366,13 @@ class _HistoryRow extends StatelessWidget {
     String techName = 'Técnico';
     final page = providersPage;
     if (page != null) {
-      if (job.technicianProfileId != null) {
-        for (final t in page.technicians) {
-          if (t.id == job.technicianProfileId) techName = t.name;
-        }
-      } else if (job.techTeamId != null) {
-        for (final t in page.teams) {
-          if (t.id == job.techTeamId) techName = t.name;
-        }
+      for (final t in page.technicians) {
+        if (t.id == job.technicianProfileId) techName = t.name;
       }
     }
     final title = job.title;
     final category = title != null && title.isNotEmpty ? title : job.jobKind;
-    final price = agreedPriceLabel(job, providersPage);
+    final price = agreedPriceLabel(job);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),

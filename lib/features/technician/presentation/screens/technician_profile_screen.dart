@@ -10,7 +10,6 @@ import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../cerca/presentation/widgets/verified_badge.dart';
 import '../../application/providers_controller.dart';
-import '../../domain/tech_team.dart';
 
 class _ProfileView {
   const _ProfileView({
@@ -25,7 +24,6 @@ class _ProfileView {
     this.availableDays = const [],
     this.categories = const [],
     this.isVerified = false,
-    this.team,
   });
 
   final String mono;
@@ -39,7 +37,6 @@ class _ProfileView {
   final List<String> availableDays;
   final List<String> categories;
   final bool isVerified;
-  final TechTeam? team;
 }
 
 class TechnicianProfileScreen extends ConsumerWidget {
@@ -53,31 +50,22 @@ class TechnicianProfileScreen extends ConsumerWidget {
 
     _ProfileView? profile;
     if (providersPage != null) {
-      if (state.viewingTeam) {
-        for (final t in providersPage.teams) {
-          if (t.id == state.selectedTeamId) {
-            profile = _ProfileView(mono: t.mono, name: t.name, oficio: t.oficio, distance: t.distance, rating: t.rating, reviews: t.reviews, priceLabel: t.priceLabel, team: t);
-            break;
-          }
-        }
-      } else {
-        for (final t in providersPage.technicians) {
-          if (t.id == state.selectedTechId) {
-            profile = _ProfileView(
-              mono: t.mono,
-              name: t.name,
-              oficio: t.oficio,
-              distance: t.distance,
-              rating: t.rating,
-              reviews: t.reviews,
-              priceLabel: t.priceLabel,
-              coverageKm: t.coverageKm,
-              availableDays: t.availableDays,
-              categories: t.categories,
-              isVerified: t.isVerified,
-            );
-            break;
-          }
+      for (final t in providersPage.technicians) {
+        if (t.id == state.selectedTechId) {
+          profile = _ProfileView(
+            mono: t.mono,
+            name: t.name,
+            oficio: t.oficio,
+            distance: t.distance,
+            rating: t.rating,
+            reviews: t.reviews,
+            priceLabel: t.priceLabel,
+            coverageKm: t.coverageKm,
+            availableDays: t.availableDays,
+            categories: t.categories,
+            isVerified: t.isVerified,
+          );
+          break;
         }
       }
     }
@@ -103,7 +91,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
     }
 
     final provider = profile;
-    final isTeam = provider.team != null;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -193,43 +180,18 @@ class TechnicianProfileScreen extends ConsumerWidget {
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              // A technician's rating, reviews and distance live in
-                              // the stats row below; repeating them here said
-                              // everything twice. Teams' stats row shows crew and
-                              // projects instead, so they keep this line.
+                              // Rating, reviews and distance live in the stats row
+                              // below; repeating them here said everything twice.
                               Text(
-                                provider.team == null ? provider.oficio : '${provider.oficio} · ${provider.distance} de ti',
+                                provider.oficio,
                                 style: CercaText.sora(fontSize: 13, color: AppColors.cercaTextSecondary),
                               ),
-                              if (provider.team != null) ...[
-                              const SizedBox(height: 4),
-                              Text.rich(
-                                TextSpan(
-                                  style: CercaText.sora(fontSize: 13),
-                                  children: [
-                                    TextSpan(text: '★ ', style: CercaText.sora(fontSize: 13, color: AppColors.cercaStar)),
-                                    TextSpan(text: '${provider.rating} '),
-                                    TextSpan(
-                                      text: '(${provider.reviews} reseñas)',
-                                      style: CercaText.sora(fontSize: 13, color: AppColors.cercaTextMuted),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              ],
                               const SizedBox(height: 16),
-                              if (provider.team case TechTeam(:final crew, :final projects))
-                                _StatsRow(items: [
-                                  _Stat('$crew', 'Integrantes'),
-                                  _Stat('$projects', 'Proyectos'),
-                                  _Stat('${provider.rating}', 'Calificación'),
-                                ])
-                              else
-                                _StatsRow(items: [
-                                  _Stat('${provider.rating}', 'Calificación'),
-                                  _Stat('${provider.reviews}', 'Reseñas'),
-                                  _Stat(provider.distance, 'Distancia'),
-                                ]),
+                              _StatsRow(items: [
+                                _Stat('${provider.rating}', 'Calificación'),
+                                _Stat('${provider.reviews}', 'Reseñas'),
+                                _Stat(provider.distance, 'Distancia'),
+                              ]),
                               const SizedBox(height: 7),
                               const _DataSourceLabel(
                                 icon: Icons.auto_awesome_rounded,
@@ -280,14 +242,14 @@ class TechnicianProfileScreen extends ConsumerWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => isTeam ? context.push(RoutePaths.jobProjectQuote) : context.push(RoutePaths.jobDirect),
+                  onPressed: () => context.push(RoutePaths.jobDirect),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.cercaPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   child: Text(
-                    isTeam ? 'Cotizar proyecto' : 'Solicitar a ${provider.name.split(' ').first}',
+                    'Solicitar a ${provider.name.split(' ').first}',
                     style: CercaText.sora(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
                   ),
                 ),

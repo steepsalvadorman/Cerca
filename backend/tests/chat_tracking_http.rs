@@ -106,9 +106,10 @@ async fn call(
 /// A `direct` job: free, so it is born `active` with `fee_paid = true`,
 /// which is the state chat and tracking are actually usable in.
 async fn create_active_job(pool: &PgPool, client_id: Uuid, profile_id: i32) -> Uuid {
-    let id = backend::features::job::application::CreateJobUseCase::new(Arc::new(
-        PostgresJobRepository::new(pool.clone()),
-    ))
+    let id = backend::features::job::application::CreateJobUseCase::new(
+        Arc::new(PostgresJobRepository::new(pool.clone())),
+        std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())),
+    )
     .execute(backend::features::job::application::CreateJobInput {
         client_id,
         technician_profile_id: Some(profile_id),
@@ -187,7 +188,7 @@ async fn the_chosen_technician_can_message_as_soon_as_they_are_picked(pool: PgPo
     let client_id = create_user(&pool, "client").await;
     let (tech_id, _) = create_technician(&pool).await;
 
-    let job = CreateJobUseCase::new(job_repo.clone())
+    let job = CreateJobUseCase::new(job_repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,

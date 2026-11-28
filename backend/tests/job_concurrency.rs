@@ -61,7 +61,7 @@ async fn create_technician(pool: &PgPool) -> (Uuid, i32) {
 }
 
 async fn create_bidding_job(pool: &PgPool, client_id: Uuid) -> JobRequest {
-    CreateJobUseCase::new(job_repo(pool))
+    CreateJobUseCase::new(job_repo(pool), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: None,
@@ -212,7 +212,7 @@ async fn concurrent_advances_do_not_lose_a_transition(pool: PgPool) {
     let repo = job_repo(&pool);
 
     // A direct job, accepted by its technician: `active` at step 0.
-    let job = CreateJobUseCase::new(repo.clone())
+    let job = CreateJobUseCase::new(repo.clone(), std::sync::Arc::new(backend::features::technician::infrastructure::PostgresTechnicianRepository::new(pool.clone())))
         .execute(CreateJobInput {
             client_id,
             technician_profile_id: Some(profile_id),

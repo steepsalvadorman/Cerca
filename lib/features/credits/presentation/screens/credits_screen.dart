@@ -12,6 +12,7 @@ import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/presentation/widgets/cerca_header.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../cerca/presentation/widgets/primary_action_button.dart';
+import '../../../technician/application/tech_profile_controller.dart';
 import '../../application/credits_controller.dart';
 import '../../domain/credits_overview.dart';
 
@@ -67,6 +68,11 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
   Widget build(BuildContext context) {
     final overviewAsync = ref.watch(creditsOverviewProvider);
     final overview = overviewAsync.value;
+    // The welcome credits arrive with verification, not with sign-up
+    // (docs/qa/vacios-mvp.md, MVP-05). Until then the balance reads 0
+    // and an unverified technician cannot bid or accept anyway.
+    final profile = ref.watch(techProfileControllerProvider).value;
+    final awaitingVerification = profile != null && !profile.isVerified;
     final packs = overview?.packs ?? const <CreditPack>[];
     final selected = packs.where((p) => p.id == _selectedPackId).firstOrNull ?? (packs.isEmpty ? null : packs.first);
 
@@ -92,6 +98,12 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
                     else ...[
                       _WalletCard(wallet: overview.wallet),
                       const SizedBox(height: 12),
+                      if (awaitingVerification)
+                        const _Notice(
+                          icon: Icons.verified_user_outlined,
+                          text: 'Cuando revisemos tus documentos recibirás tus créditos de regalo. '
+                              'Hasta entonces no puedes ofertar ni aceptar trabajos.',
+                        ),
                       if (overview.payments.isSimulated)
                         const _Notice(
                           icon: Icons.science_outlined,

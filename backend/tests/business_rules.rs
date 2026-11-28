@@ -70,7 +70,7 @@ impl Ctx {
     }
 
     async fn job(&self, client_id: Uuid, kind: &str, technician_profile_id: Option<i32>) -> JobRequest {
-        let job = CreateJobUseCase::new(self.jobs.clone())
+        let job = CreateJobUseCase::new(self.jobs.clone(), self.techs.clone())
             .execute(CreateJobInput {
                 client_id,
                 technician_profile_id,

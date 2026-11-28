@@ -2,6 +2,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::features::job::domain::{JobError, JobRequest, JobRepository};
+use crate::features::technician::domain::TechnicianRepository;
 
 /// Pending or active jobs a client may hold at once.
 pub const MAX_OPEN_JOBS_PER_CLIENT: i64 = 10;
@@ -18,11 +19,12 @@ pub struct CreateJobInput {
 
 pub struct CreateJobUseCase {
     job_repo: Arc<dyn JobRepository>,
+    technician_repo: Arc<dyn TechnicianRepository>,
 }
 
 impl CreateJobUseCase {
-    pub fn new(job_repo: Arc<dyn JobRepository>) -> Self {
-        Self { job_repo }
+    pub fn new(job_repo: Arc<dyn JobRepository>, technician_repo: Arc<dyn TechnicianRepository>) -> Self {
+        Self { job_repo, technician_repo }
     }
 
     pub async fn execute(&self, input: CreateJobInput) -> Result<JobRequest, JobError> {
@@ -39,6 +41,29 @@ impl CreateJobUseCase {
         };
         if !valid_assignment {
             return Err(JobError::InvalidStatusTransition);
+        }
+
+        // Retired for the MVP: a project names a seed team that no user
+        // operates, so the job could never be advanced, discussed or
+        // finished (vacios-mvp.md, MVP-04). Refused after the shape check
+        // so a malformed request still gets the generic answer.
+        if input.job_kind == "project" {
+            return Err(JobError::ProjectsUnavailable);
+        }
+
+        // A direct hire puts a stranger in the client's home, so it may
+        // only name a technician a person has reviewed. Accepting is gated
+        // too (`respond_direct_job.rs`); refusing here means the client
+        // hears it now instead of waiting on a request nobody can take.
+        if let Some(technician_profile_id) = input.technician_profile_id {
+            let technician = self
+                .technician_repo
+                .find_profile_by_id(technician_profile_id)
+                .await
+                .map_err(|e| JobError::Repository(e.to_string()))?;
+            if !technician.is_some_and(|t| t.is_verified) {
+                return Err(JobError::TechnicianUnavailable);
+            }
         }
 
         // Every open job lands in somebody else's list (the named

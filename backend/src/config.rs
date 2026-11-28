@@ -34,7 +34,7 @@ pub struct AppConfig {
     /// Culqi public key (`pk_…`), handed to the app to create tokens.
     pub culqi_public_key: Option<String>,
     /// Reverse proxies in front of the server that append to
-    /// X-Forwarded-For (Render: 1). 0 = trust no forwarded header.
+    /// X-Forwarded-For (Fly.io: 1). 0 = trust no forwarded header.
     pub trusted_proxy_hops: usize,
 }
 

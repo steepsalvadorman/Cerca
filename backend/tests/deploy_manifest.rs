@@ -1,9 +1,9 @@
 //! The deploy manifest must declare every environment variable the server
 //! reads (GAP-112).
 //!
-//! `render.yaml` is what actually provisions production, and it is edited
-//! by hand. `GOOGLE_CLIENT_IDS` was read by `AppConfig::from_env` but
-//! omitted from the manifest, so the deployed server booted with
+//! The deploy manifest (`fly.toml` today, `render.yaml` when this test was
+//! written) is edited by hand. `GOOGLE_CLIENT_IDS` was read by
+//! `AppConfig::from_env` but omitted from the manifest, so the deployed server booted with
 //! `UnconfiguredIdentityVerifier` and answered 503 to *every* call to
 //! `/auth/google`: the "Continuar con Google" button was dead in
 //! production, and nothing failed loudly enough to say so. A missing
@@ -15,6 +15,13 @@
 //! already does, which is the bug. Adding a variable to `config.rs`
 //! without adding it here fails this test, and the fix is to decide
 //! deliberately whether the deployment needs it.
+//!
+//! On Fly.io a variable reaches the server one of two ways: a plain value
+//! under `[env]` in `fly.toml`, or a secret set with `fly secrets set`.
+//! Secrets cannot live in the file, so `fly.toml` lists their names in
+//! `# secret (required): NAME` comments, and the deploy workflow refuses to
+//! deploy while a required one is missing on the app. Either way counts as
+//! declared here.
 
 use std::path::Path;
 
@@ -56,22 +63,53 @@ const CONFIG_VARS: &[ConfigVar] = &[
     ConfigVar { name: "TRUSTED_PROXY_HOPS", optional: true, read_in: "src/config.rs" },
 ];
 
-fn render_manifest() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../render.yaml");
+fn fly_manifest() -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("fly.toml");
     std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()))
 }
 
-/// Does the manifest declare this key? Render accepts either a bare
-/// `- key: NAME` or an inline `- { key: NAME, ... }`.
+/// The `KEY = "value"` pairs of the `[env]` table, in file order.
+fn env_table(manifest: &str) -> Vec<(String, String)> {
+    let mut in_env = false;
+    let mut pairs = Vec::new();
+    for line in manifest.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_env = line == "[env]";
+            continue;
+        }
+        if !in_env || line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some((key, value)) = line.split_once('=') {
+            pairs.push((key.trim().to_string(), value.trim().trim_matches('"').to_string()));
+        }
+    }
+    pairs
+}
+
+/// Names listed as `# secret (required): NAME` or `# secret (optional): NAME`.
+fn declared_secrets(manifest: &str) -> Vec<(String, bool)> {
+    manifest
+        .lines()
+        .filter_map(|line| {
+            let rest = line.trim().strip_prefix("# secret (")?;
+            let (kind, name) = rest.split_once("):")?;
+            Some((name.trim().to_string(), kind == "required"))
+        })
+        .collect()
+}
+
 fn manifest_declares(manifest: &str, name: &str) -> bool {
-    manifest.contains(&format!("key: {name}")) || manifest.contains(&format!("key: \"{name}\""))
+    env_table(manifest).iter().any(|(key, _)| key == name)
+        || declared_secrets(manifest).iter().any(|(secret, _)| secret == name)
 }
 
 /// The regression test for GAP-112 itself.
 #[test]
 fn every_required_env_var_is_declared_in_the_deploy_manifest() {
-    let manifest = render_manifest();
+    let manifest = fly_manifest();
 
     let missing: Vec<&str> = CONFIG_VARS
         .iter()
@@ -82,29 +120,40 @@ fn every_required_env_var_is_declared_in_the_deploy_manifest() {
 
     assert!(
         missing.is_empty(),
-        "render.yaml does not declare {missing:?}. The server reads these on every boot, \
+        "fly.toml does not declare {missing:?}. The server reads these on every boot, \
          and an unset variable does not crash it — it silently disables the feature it \
-         powers. Add them under `envVars` (use `sync: false` for anything secret or \
-         account-specific)."
+         powers. Add them under [env], or as a `# secret (required): NAME` line if secret."
     );
+}
+
+/// A secret the server cannot boot or work without must be marked
+/// required, so the deploy workflow checks it exists before deploying.
+#[test]
+fn every_required_secret_is_marked_required() {
+    let secrets = declared_secrets(&fly_manifest());
+    for var in CONFIG_VARS.iter().filter(|var| !var.optional) {
+        if let Some((_, required)) = secrets.iter().find(|(name, _)| name == var.name) {
+            assert!(required, "{} is required by the server but marked optional in fly.toml", var.name);
+        }
+    }
+    assert!(!secrets.is_empty(), "no `# secret (…)` lines found in fly.toml — was it reshaped?");
 }
 
 /// The other direction: a manifest entry the code never reads is either a
 /// leftover or a typo, and either way it misleads the next person
-/// debugging a deploy. `PORT` is exempt because the comment in the
-/// manifest explains Render injects it.
+/// debugging a deploy.
 #[test]
 fn the_deploy_manifest_declares_no_variable_the_server_ignores() {
-    let manifest = render_manifest();
+    let manifest = fly_manifest();
     let known: Vec<&str> = CONFIG_VARS.iter().map(|v| v.name).collect();
 
-    let declared: Vec<String> = manifest
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("- key:"))
-        .map(|rest| rest.split(',').next().unwrap_or(rest).trim().trim_matches('"').to_string())
+    let declared: Vec<String> = env_table(&manifest)
+        .into_iter()
+        .map(|(key, _)| key)
+        .chain(declared_secrets(&manifest).into_iter().map(|(name, _)| name))
         .collect();
 
-    assert!(!declared.is_empty(), "no env vars found in render.yaml — was it reshaped?");
+    assert!(!declared.is_empty(), "no env vars found in fly.toml — was it reshaped?");
 
     let unknown: Vec<&String> = declared
         .iter()
@@ -113,7 +162,7 @@ fn the_deploy_manifest_declares_no_variable_the_server_ignores() {
 
     assert!(
         unknown.is_empty(),
-        "render.yaml declares {unknown:?}, which nothing in AppConfig::from_env reads. \
+        "fly.toml declares {unknown:?}, which nothing in AppConfig::from_env reads. \
          Remove it, or add it to CONFIG_VARS in this test if the code does read it."
     );
 }
@@ -139,36 +188,40 @@ fn the_expected_variable_list_matches_the_config_source() {
         );
     }
 
-    // `PORT` is documented in render.yaml as intentionally absent, so make
-    // sure nobody "fixes" that by deleting the exemption silently.
+    // `PORT` is documented in fly.toml as intentionally absent (the server
+    // default matches `internal_port`), so make sure nobody "fixes" that by
+    // deleting the exemption silently.
     assert!(
-        !manifest_declares(&render_manifest(), "PORT"),
-        "PORT is deliberately not declared — Render injects it. If that changed, update \
-         the comment in render.yaml and this assertion together."
+        !manifest_declares(&fly_manifest(), "PORT"),
+        "PORT is deliberately not declared — the server defaults to 8080, the internal_port \
+         in fly.toml. If that changed, update both together."
     );
 }
 
-/// The committed manifest is what Render deploys. It must turn the
+/// The committed manifest is what production runs. It must turn the
 /// production guards on and must never ship simulated payments: with
-/// `APP_ENV` missing and `PAYMENTS_MODE: fake`, any technician could mint
+/// `APP_ENV` missing and `PAYMENTS_MODE=fake`, any technician could mint
 /// free credits and the demo-password and test-key refusals were skipped.
 #[test]
 fn the_deploy_manifest_runs_in_production_mode_with_real_payments() {
-    let manifest = render_manifest();
-    let value_of = |key: &str| -> Option<String> {
-        let mut lines = manifest.lines();
-        while let Some(line) = lines.next() {
-            if line.trim() == format!("- key: {key}") {
-                return lines
-                    .next()
-                    .and_then(|l| l.trim().strip_prefix("value:"))
-                    .map(|v| v.trim().trim_matches('"').to_string());
-            }
-        }
-        None
-    };
-    assert_eq!(value_of("APP_ENV").as_deref(), Some("production"), "render.yaml must set APP_ENV: production");
+    let env = env_table(&fly_manifest());
+    let value_of = |key: &str| env.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
+
+    assert_eq!(value_of("APP_ENV").as_deref(), Some("production"), "fly.toml must set APP_ENV = \"production\"");
     let payments = value_of("PAYMENTS_MODE");
-    assert_ne!(payments.as_deref(), Some("fake"), "render.yaml must not deploy PAYMENTS_MODE: fake");
-    assert!(payments.is_some(), "render.yaml must declare PAYMENTS_MODE explicitly");
+    assert_ne!(payments.as_deref(), Some("fake"), "fly.toml must not deploy PAYMENTS_MODE = \"fake\"");
+    assert!(payments.is_some(), "fly.toml must declare PAYMENTS_MODE explicitly");
+}
+
+/// The rate limiter keeps its counters in memory, so the service must run
+/// on exactly one always-on machine, and the server must sit behind
+/// exactly the one proxy hop `TRUSTED_PROXY_HOPS` says.
+#[test]
+fn the_deploy_manifest_keeps_one_always_on_machine_behind_one_proxy() {
+    let manifest = fly_manifest();
+    assert!(manifest.contains("auto_stop_machines = \"off\""), "a stopped machine means a cold start");
+    assert!(manifest.contains("min_machines_running = 1"));
+    assert!(manifest.contains("internal_port = 8080"), "must match the server's default PORT");
+    let env = env_table(&manifest);
+    assert!(env.contains(&("TRUSTED_PROXY_HOPS".to_string(), "1".to_string())));
 }

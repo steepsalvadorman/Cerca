@@ -70,7 +70,6 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
           );
       ref.read(jobSessionControllerProvider.notifier).setJobId(job.id);
       ref.invalidate(clientHistoryProvider);
-      ref.read(cercaControllerProvider.notifier).acceptDirect();
       if (!mounted) return;
       context.go(RoutePaths.tracking);
     } catch (e) {

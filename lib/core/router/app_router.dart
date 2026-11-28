@@ -11,10 +11,8 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/job_request/presentation/screens/bidding_screen.dart';
 import '../../features/job_request/presentation/screens/direct_quote_screen.dart';
 import '../../features/job_request/presentation/screens/mode_chooser_screen.dart';
-import '../../features/job_request/presentation/screens/project_quote_screen.dart';
 import '../../features/onboarding/presentation/screens/login_screen.dart';
 import '../../features/onboarding/presentation/screens/register_screen.dart';
-import '../../features/payment/presentation/screens/app_fee_screen.dart';
 import '../../features/payment/presentation/screens/job_rating_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/technician/presentation/screens/tech_docs_screen.dart';
@@ -47,8 +45,6 @@ const _clientOnlyRoutes = {
   RoutePaths.jobMode,
   RoutePaths.jobDirect,
   RoutePaths.jobBidding,
-  RoutePaths.jobProjectQuote,
-  RoutePaths.jobFee,
   RoutePaths.tracking,
   RoutePaths.jobRating,
   RoutePaths.clientAccount,
@@ -206,14 +202,6 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: RoutePaths.jobBidding,
         builder: (context, state) => _withParent(RoutePaths.home, const BiddingScreen()),
-      ),
-      GoRoute(
-        path: RoutePaths.jobProjectQuote,
-        builder: (context, state) => _withParent(RoutePaths.providerProfile, const ProjectQuoteScreen()),
-      ),
-      GoRoute(
-        path: RoutePaths.jobFee,
-        builder: (context, state) => const AppFeeScreen(),
       ),
       GoRoute(
         path: RoutePaths.chat,

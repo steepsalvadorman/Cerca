@@ -1,8 +1,8 @@
 name: Tests
 
 # The gate every other workflow depends on. Without it a broken commit
-# reaches production: Render deploys the backend natively on push, and
-# the Android workflow ships an APK to testers.
+# reaches production: deploy-backend.yml ships the API to Fly.io on push,
+# and the Android workflow ships an APK to testers. Both call this first.
 on:
   push:
     branches: [main]

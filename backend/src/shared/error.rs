@@ -156,6 +156,8 @@ impl IntoResponse for AppError {
             // they simply have not finished verification. The client keys
             // its "completa tu verificación" screen on this.
             AppError::Job(JobError::TechnicianNotVerified) => (StatusCode::FORBIDDEN, self.to_string()),
+            AppError::Job(JobError::TechnicianUnavailable) => (StatusCode::CONFLICT, self.to_string()),
+            AppError::Job(JobError::ProjectsUnavailable) => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::Job(JobError::InvalidStatusTransition)
             | AppError::Job(JobError::InvalidOffer) => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::Job(JobError::OfferAlreadySubmitted) => (StatusCode::CONFLICT, self.to_string()),
