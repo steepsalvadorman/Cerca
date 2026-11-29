@@ -24,6 +24,8 @@ class _ProfileView {
     this.availableDays = const [],
     this.categories = const [],
     this.isVerified = false,
+    this.isNew = false,
+    this.withdrawals = 0,
   });
 
   final String mono;
@@ -37,6 +39,8 @@ class _ProfileView {
   final List<String> availableDays;
   final List<String> categories;
   final bool isVerified;
+  final bool isNew;
+  final int withdrawals;
 }
 
 class TechnicianProfileScreen extends ConsumerWidget {
@@ -63,6 +67,8 @@ class TechnicianProfileScreen extends ConsumerWidget {
             availableDays: t.availableDays,
             categories: t.categories,
             isVerified: t.isVerified,
+            isNew: t.isNew,
+            withdrawals: t.withdrawals,
           );
           break;
         }
@@ -187,8 +193,13 @@ class TechnicianProfileScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 16),
                               _StatsRow(items: [
-                                _Stat('${provider.rating}', 'Calificación'),
+                                // A new profile's 5.0 is the starting value,
+                                // not a score anyone gave (MVP-14).
+                                provider.isNew ? const _Stat('Nuevo', 'Pocas reseñas aún') : _Stat('${provider.rating}', 'Calificación'),
                                 _Stat('${provider.reviews}', 'Reseñas'),
+                                // Leaving an accepted job is part of the
+                                // record, next to what clients said (MVP-09).
+                                if (provider.withdrawals > 0) _Stat('${provider.withdrawals}', 'Trabajos dejados'),
                               ]),
                               const SizedBox(height: 7),
                               const _DataSourceLabel(

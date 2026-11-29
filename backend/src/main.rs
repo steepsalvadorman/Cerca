@@ -157,6 +157,14 @@ async fn main() {
         push_sender,
     };
 
+    // Ends auctions, direct requests and active jobs that lapsed (MVP-11),
+    // every few minutes, for the life of the process.
+    backend::features::job::application::ExpireJobsUseCase::new(
+        state.job_repository.clone(),
+        backend::features::notifications::application::Notifier::from_state(&state),
+    )
+    .spawn();
+
     backend::shared::rate_limit::set_trusted_proxy_hops(config.trusted_proxy_hops);
     let app = routes::app_router(state, &config.cors_allowed_origins);
 

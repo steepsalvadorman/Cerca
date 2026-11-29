@@ -216,6 +216,16 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           _SummaryRow('Dirección', (job?.address?.isNotEmpty ?? false) ? job!.address! : 'Sin dirección'),
                           const SizedBox(height: 6),
                           _SummaryRow('Acordado', agreedLabel, valueColor: AppColors.cercaPrimary, bold: true),
+                          // What the technician said when accepting or
+                          // offering (MVP-12).
+                          if (job?.agreedEta case final eta? when eta.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            _SummaryRow('Llegada', eta),
+                          ],
+                          if (job != null && job.isCancelled && (job.cancellationReason?.isNotEmpty ?? false)) ...[
+                            const SizedBox(height: 6),
+                            _SummaryRow('Motivo', job.cancellationReason!),
+                          ],
                         ],
                       ),
                     ),

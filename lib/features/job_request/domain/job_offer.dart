@@ -17,6 +17,10 @@ abstract class JobOffer with _$JobOffer {
     required String mono,
     required String oficio,
     required double rating,
+    @Default(0) int reviews,
+    /// Too few reviews for the rating to mean anything: shown as "Nuevo"
+    /// (docs/qa/vacios-mvp.md, MVP-14).
+    @Default(false) bool isNew,
     required bool verified,
   }) = _JobOffer;
 

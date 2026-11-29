@@ -27,6 +27,8 @@ abstract class JobRequest with _$JobRequest {
     @Default(false) bool paymentDone,
     @Default(false) bool mobilityIncluded,
     int? agreedPrice,
+    /// When the technician expects to arrive, in their words (MVP-12).
+    String? agreedEta,
     int? rating,
     String? title,
     String? address,
@@ -38,6 +40,9 @@ abstract class JobRequest with _$JobRequest {
     /// where the job is, without the address.
     String? district,
     String? comment,
+    /// Why a cancelled job ended, in words for the client: their own note,
+    /// the technician withdrawing, or an expiry (MVP-09, MVP-11).
+    String? cancellationReason,
     /// The assigned technician's mobile. Only sent to the job's client,
     /// only while the job is active.
     String? technicianPhone,

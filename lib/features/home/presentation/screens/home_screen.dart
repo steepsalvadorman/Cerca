@@ -32,6 +32,8 @@ sealed class _Provider {
   String get mono;
   String get oficio;
   double get rating;
+  /// Too few reviews for [rating] to mean anything (MVP-14).
+  bool get isNew;
   String get priceLabel;
 
   /// District slugs the provider covers. There is no distance or map
@@ -53,6 +55,8 @@ class _TechnicianProvider extends _Provider {
   String get oficio => value.oficio;
   @override
   double get rating => value.rating;
+  @override
+  bool get isNew => value.isNew;
   @override
   String get priceLabel => value.priceLabel;
   @override
@@ -840,8 +844,15 @@ class _ProviderRow extends StatelessWidget {
                       children: [
                         TextSpan(text: [provider.oficio, ?_districtSummary(provider.districts)].join(' · ')),
                         const TextSpan(text: ' · '),
-                        TextSpan(text: '★', style: CercaText.sora(fontSize: 12, color: AppColors.cercaStar)),
-                        TextSpan(text: ' ${provider.rating}'),
+                        if (provider.isNew)
+                          TextSpan(
+                            text: 'Nuevo',
+                            style: CercaText.sora(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.cercaPrimary),
+                          )
+                        else ...[
+                          TextSpan(text: '★', style: CercaText.sora(fontSize: 12, color: AppColors.cercaStar)),
+                          TextSpan(text: ' ${provider.rating}'),
+                        ],
                       ],
                     ),
                   ),

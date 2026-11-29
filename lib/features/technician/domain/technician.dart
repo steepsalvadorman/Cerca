@@ -26,6 +26,10 @@ abstract class Technician with _$Technician {
     /// (`GET /technician/profile`); `/providers` never carries it.
     String? phone,
     required bool isVerified,
+    /// Fewer reviews than make an average meaningful (MVP-14).
+    @Default(false) bool isNew,
+    /// Jobs this technician withdrew from after accepting (MVP-09).
+    @Default(0) int withdrawals,
   }) = _Technician;
 
   factory Technician.fromJson(Map<String, dynamic> json) => _$TechnicianFromJson(json);

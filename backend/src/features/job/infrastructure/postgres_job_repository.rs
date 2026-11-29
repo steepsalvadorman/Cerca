@@ -3,8 +3,9 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::features::job::domain::expiry::{DIRECT_RESPONSE_HOURS, STALE_EXPIRY_DAYS, STALE_WARNING_DAYS};
 use crate::features::job::domain::{
-    JobError, JobOffer, JobPaymentRecord, JobRequest, JobRepository, JobStatus,
+    ExpiryReason, ExpirySweep, JobError, JobOffer, JobPaymentRecord, JobRequest, JobRepository, JobStatus,
 };
 use crate::features::credits::domain::Wallet;
 use crate::features::credits::domain::OPEN_AUCTION_TTL_DAYS;
@@ -27,6 +28,7 @@ struct JobRequestRow {
     payment_done: bool,
     mobility_included: bool,
     agreed_price: Option<i32>,
+    agreed_eta: Option<String>,
     rating: Option<i32>,
     title: Option<String>,
     address: Option<String>,
@@ -60,6 +62,7 @@ impl TryFrom<JobRequestRow> for JobRequest {
             payment_done: row.payment_done,
             mobility_included: row.mobility_included,
             agreed_price: row.agreed_price,
+            agreed_eta: row.agreed_eta,
             rating: row.rating,
             title: row.title,
             address: row.address,
@@ -85,6 +88,7 @@ struct JobOfferRow {
     name: String,
     oficio: String,
     rating: f64,
+    reviews: i32,
     verified: bool,
 }
 
@@ -100,6 +104,7 @@ impl From<JobOfferRow> for JobOffer {
             name: row.name,
             oficio: row.oficio,
             rating: row.rating,
+            reviews: row.reviews,
             verified: row.verified,
         }
     }
@@ -137,6 +142,9 @@ fn update_job_query(job: &JobRequest) -> sqlx::query::Query<'_, sqlx::Postgres, 
          cancellation_reason = $14, \
          title = $16, \
          address = $17, \
+         agreed_eta = $18, \
+         last_activity_at = now(), \
+         stale_warned_at = NULL, \
          version = version + 1 \
          WHERE id = $1 AND version = $15",
     )
@@ -161,6 +169,7 @@ fn update_job_query(job: &JobRequest) -> sqlx::query::Query<'_, sqlx::Postgres, 
     // repository persists the whole aggregate it is handed.
     .bind(&job.title)
     .bind(&job.address)
+    .bind(&job.agreed_eta)
 }
 
 /// Serializes every credit-moving operation of one technician (offer,
@@ -204,7 +213,7 @@ impl PostgresJobRepository {
         sqlx::query(
             "INSERT INTO credit_ledger (technician_profile_id, delta, reason, job_request_id) \
              VALUES ($1, -1, 'job_won', $2) \
-             ON CONFLICT (job_request_id) WHERE reason = 'job_won' DO NOTHING",
+             ON CONFLICT (job_request_id, technician_profile_id) WHERE reason = 'job_won' DO NOTHING",
         )
         .bind(technician_profile_id)
         .bind(job.id)
@@ -220,8 +229,8 @@ impl PostgresJobRepository {
 impl JobRepository for PostgresJobRepository {
     async fn create_job_request(&self, job: &JobRequest) -> Result<(), JobError> {
         sqlx::query(
-            "INSERT INTO job_requests (id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)",
+            "INSERT INTO job_requests (id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, agreed_eta, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)",
         )
         .bind(job.id)
         .bind(job.client_id)
@@ -237,6 +246,7 @@ impl JobRepository for PostgresJobRepository {
         .bind(job.payment_done)
         .bind(job.mobility_included)
         .bind(job.agreed_price)
+        .bind(&job.agreed_eta)
         .bind(job.rating)
         .bind(&job.title)
         .bind(&job.address)
@@ -258,7 +268,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_job_request_by_id(&self, id: Uuid) -> Result<Option<JobRequest>, JobError> {
         let row = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, agreed_eta, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE id = $1",
         )
         .bind(id)
@@ -313,15 +323,19 @@ impl JobRepository for PostgresJobRepository {
         }
 
         if refund_technician_credit {
-            // Gives back exactly the credit this job charged (if it did),
-            // once: the partial unique index on refunds absorbs retries.
+            // Gives back exactly the credit this job charged the technician
+            // now on it (if it did), once: the partial unique index on
+            // refunds absorbs retries. Scoped to that technician because an
+            // auction someone withdrew from can be won again (MVP-09), and
+            // the one who left must not be paid back.
             sqlx::query(
                 "INSERT INTO credit_ledger (technician_profile_id, delta, reason, job_request_id) \
                  SELECT technician_profile_id, 1, 'refund', job_request_id FROM credit_ledger \
-                 WHERE job_request_id = $1 AND reason = 'job_won' \
-                 ON CONFLICT (job_request_id) WHERE reason = 'refund' DO NOTHING",
+                 WHERE job_request_id = $1 AND technician_profile_id = $2 AND reason = 'job_won' \
+                 ON CONFLICT (job_request_id, technician_profile_id) WHERE reason = 'refund' DO NOTHING",
             )
             .bind(job.id)
+            .bind(job.technician_profile_id)
             .execute(&mut *tx)
             .await
             .map_err(repo_err)?;
@@ -353,7 +367,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_offers_by_job_id(&self, job_request_id: Uuid) -> Result<Vec<JobOffer>, JobError> {
         let rows = sqlx::query_as::<_, JobOfferRow>(
             "SELECT jo.id, jo.job_request_id, jo.technician_profile_id, jo.price, jo.eta, \
-             u.name, tp.oficio, tp.rating, tp.is_verified as verified \
+             u.name, tp.oficio, tp.rating, tp.reviews, tp.is_verified as verified \
              FROM job_offers jo \
              JOIN technician_profiles tp ON jo.technician_profile_id = tp.id \
              JOIN users u ON tp.user_id = u.id \
@@ -370,7 +384,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_offer_by_id(&self, id: i32) -> Result<Option<JobOffer>, JobError> {
         let row = sqlx::query_as::<_, JobOfferRow>(
             "SELECT jo.id, jo.job_request_id, jo.technician_profile_id, jo.price, jo.eta, \
-             u.name, tp.oficio, tp.rating, tp.is_verified as verified \
+             u.name, tp.oficio, tp.rating, tp.reviews, tp.is_verified as verified \
              FROM job_offers jo \
              JOIN technician_profiles tp ON jo.technician_profile_id = tp.id \
              JOIN users u ON tp.user_id = u.id \
@@ -417,7 +431,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_client_history(&self, client_id: Uuid) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, agreed_eta, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE client_id = $1 ORDER BY created_at DESC",
         )
         .bind(client_id)
@@ -436,7 +450,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_assigned_jobs(&self, technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, agreed_eta, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE technician_profile_id = $1 ORDER BY created_at DESC LIMIT 100",
         )
         .bind(technician_profile_id)
@@ -452,6 +466,118 @@ impl JobRepository for PostgresJobRepository {
         Ok(jobs)
     }
 
+    async fn withdraw_job(&self, job: &JobRequest, technician_profile_id: i32, reason: &str) -> Result<(), JobError> {
+        let repo_err = |e: sqlx::Error| JobError::Repository(e.to_string());
+        let mut tx = self.pool.begin().await.map_err(repo_err)?;
+
+        let result = update_job_query(job).execute(&mut *tx).await.map_err(repo_err)?;
+        if result.rows_affected() == 0 {
+            return Err(JobError::ConcurrentModification);
+        }
+
+        sqlx::query(
+            "INSERT INTO job_withdrawals (job_request_id, technician_profile_id, reason) VALUES ($1, $2, $3) \
+             ON CONFLICT (job_request_id, technician_profile_id) DO NOTHING",
+        )
+        .bind(job.id)
+        .bind(technician_profile_id)
+        .bind(reason)
+        .execute(&mut *tx)
+        .await
+        .map_err(repo_err)?;
+
+        // Their offer would otherwise still be on the client's list, and
+        // choosing it again would hand the job back to the person who left.
+        sqlx::query("DELETE FROM job_offers WHERE job_request_id = $1 AND technician_profile_id = $2")
+            .bind(job.id)
+            .bind(technician_profile_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(repo_err)?;
+
+        tx.commit().await.map_err(repo_err)
+    }
+
+    async fn has_withdrawn(&self, job_request_id: Uuid, technician_profile_id: i32) -> Result<bool, JobError> {
+        let (exists,): (bool,) = sqlx::query_as(
+            "SELECT EXISTS (SELECT 1 FROM job_withdrawals WHERE job_request_id = $1 AND technician_profile_id = $2)",
+        )
+        .bind(job_request_id)
+        .bind(technician_profile_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|e| JobError::Repository(e.to_string()))?;
+        Ok(exists)
+    }
+
+    async fn expire_jobs(&self, now: DateTime<Utc>) -> Result<ExpirySweep, JobError> {
+        let repo_err = |e: sqlx::Error| JobError::Repository(e.to_string());
+        let mut sweep = ExpirySweep::default();
+
+        // Each rule is one UPDATE that also bumps `version`, so a client or
+        // technician acting on the job at the same moment gets a clean
+        // ConcurrentModification instead of overwriting the expiry. No
+        // credit moves: an unanswered auction or direct request never
+        // charged one, and a job left to go stale keeps it spent, as a
+        // withdrawal does.
+        // Written out whole rather than assembled: every query this server
+        // runs is a literal that can be read and audited as is.
+        let rules: [(ExpiryReason, &'static str, chrono::Duration); 3] = [
+            (
+                ExpiryReason::AuctionUnanswered,
+                "UPDATE job_requests SET status = 'cancelled', cancelled_at = $2, cancelled_by = NULL, \
+                 cancellation_reason = $3, version = version + 1 \
+                 WHERE job_kind = 'bidding' AND status = 'pending' AND technician_profile_id IS NULL \
+                   AND created_at <= $1 \
+                 RETURNING id",
+                chrono::Duration::days(OPEN_AUCTION_TTL_DAYS as i64),
+            ),
+            (
+                ExpiryReason::DirectUnanswered,
+                "UPDATE job_requests SET status = 'cancelled', cancelled_at = $2, cancelled_by = NULL, \
+                 cancellation_reason = $3, version = version + 1 \
+                 WHERE job_kind = 'direct' AND status = 'pending' AND created_at <= $1 \
+                 RETURNING id",
+                chrono::Duration::hours(DIRECT_RESPONSE_HOURS),
+            ),
+            (
+                ExpiryReason::Stale,
+                "UPDATE job_requests SET status = 'cancelled', cancelled_at = $2, cancelled_by = NULL, \
+                 cancellation_reason = $3, version = version + 1 \
+                 WHERE status = 'active' AND last_activity_at <= $1 \
+                 RETURNING id",
+                chrono::Duration::days(STALE_EXPIRY_DAYS),
+            ),
+        ];
+
+        for (reason, query, age) in rules {
+            let ids: Vec<(Uuid,)> = sqlx::query_as(query)
+                .bind(now - age)
+                .bind(now)
+                .bind(reason.cancellation_reason())
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_err)?;
+            sweep.expired.extend(ids.into_iter().map(|(id,)| (id, reason)));
+        }
+
+        // A reminder, not a change to the job: `version` and
+        // `last_activity_at` stay as they are.
+        let warned: Vec<(Uuid,)> = sqlx::query_as(
+            "UPDATE job_requests SET stale_warned_at = $2 \
+             WHERE status = 'active' AND stale_warned_at IS NULL AND last_activity_at <= $1 \
+             RETURNING id",
+        )
+        .bind(now - chrono::Duration::days(STALE_WARNING_DAYS))
+        .bind(now)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_err)?;
+        sweep.warned = warned.into_iter().map(|(id,)| id).collect();
+
+        Ok(sweep)
+    }
+
     async fn find_open_bidding_jobs(
         &self,
         technician_profile_id: i32,
@@ -460,7 +586,7 @@ impl JobRepository for PostgresJobRepository {
     ) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, agreed_eta, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests \
              WHERE job_kind = 'bidding' AND status = 'pending' AND technician_profile_id IS NULL \
              AND created_at > now() - make_interval(days => $2) \

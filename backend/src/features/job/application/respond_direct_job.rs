@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use crate::features::job::application::submit_offer::{MAX_ETA_LEN, MAX_OFFER_PRICE};
 use crate::features::job::domain::{JobError, JobRepository};
 use crate::features::technician::domain::{TechnicianProfile, TechnicianRepository};
 
@@ -32,7 +33,20 @@ impl RespondDirectJobUseCase {
         Ok(self.profile(technician_user_id).await?.id)
     }
 
-    pub async fn accept(&self, job_request_id: Uuid, technician_user_id: Uuid) -> Result<(), JobError> {
+    /// Accepting names the price and the arrival estimate, the same pair
+    /// an offer carries: before this a direct job started with no price,
+    /// and the client found out what it cost only in the chat (MVP-12).
+    pub async fn accept(
+        &self,
+        job_request_id: Uuid,
+        technician_user_id: Uuid,
+        price: i32,
+        eta: &str,
+    ) -> Result<(), JobError> {
+        let eta = eta.trim();
+        if price <= 0 || price > MAX_OFFER_PRICE || eta.is_empty() || eta.chars().count() > MAX_ETA_LEN {
+            return Err(JobError::InvalidOffer);
+        }
         let profile = self.profile(technician_user_id).await?;
         // Same gate as bidding: verification vouches for the person who
         // walks into the client's home, and a direct hire is exactly that.
@@ -48,6 +62,7 @@ impl RespondDirectJobUseCase {
             .await?
             .ok_or(JobError::JobNotFound)?;
         job.accept_direct(profile.id)?;
+        job.agree_terms(price, eta.to_string());
         self.job_repo.accept_direct_job(&job).await
     }
 

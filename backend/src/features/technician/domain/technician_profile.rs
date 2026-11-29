@@ -20,9 +20,21 @@ pub struct TechnicianProfile {
     /// `+51` and nine digits. Private: never in `/providers`, only shown
     /// to the client of a job this technician is actively on.
     pub phone: Option<String>,
+    /// Jobs this technician withdrew from after accepting (MVP-09). Shown
+    /// on the profile: leaving costs a credit, and it also costs record.
+    pub withdrawals: i32,
 }
 
+/// Below this many reviews a technician's average says nothing yet: a new
+/// profile starts at 5.0, which used to rank it above someone with 4.8
+/// over forty jobs (MVP-14). They are shown as "Nuevo" instead.
+pub const MIN_REVIEWS_FOR_RATING: i32 = 3;
+
 impl TechnicianProfile {
+    pub fn is_new(&self) -> bool {
+        self.reviews < MIN_REVIEWS_FOR_RATING
+    }
+
     pub fn get_mono(name: &str) -> String {
         let parts: Vec<&str> = name.split_whitespace().collect();
         if parts.is_empty() {

@@ -22,6 +22,7 @@ struct TechnicianProfileRow {
     districts: Vec<String>,
     is_verified: bool,
     phone: Option<String>,
+    withdrawals: i32,
 }
 
 impl From<TechnicianProfileRow> for TechnicianProfile {
@@ -41,6 +42,7 @@ impl From<TechnicianProfileRow> for TechnicianProfile {
             districts: row.districts,
             is_verified: row.is_verified,
             phone: row.phone,
+            withdrawals: row.withdrawals,
         }
     }
 }
@@ -130,7 +132,8 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     async fn find_profile_by_user_id(&self, user_id: Uuid) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone, \
+             (SELECT COUNT(*) FROM job_withdrawals w WHERE w.technician_profile_id = tp.id)::INT AS withdrawals \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.user_id = $1",
@@ -146,7 +149,8 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     async fn find_profile_by_id(&self, id: i32) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone, \
+             (SELECT COUNT(*) FROM job_withdrawals w WHERE w.technician_profile_id = tp.id)::INT AS withdrawals \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.id = $1",
@@ -198,16 +202,20 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     ) -> Result<Vec<TechnicianProfile>, TechnicianError> {
         let rows = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone, \
+             (SELECT COUNT(*) FROM job_withdrawals w WHERE w.technician_profile_id = tp.id)::INT AS withdrawals \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.is_verified \
                AND ($1::text IS NULL OR $1 = ANY(tp.categories)) \
                AND ($2::text IS NULL OR $2 = ANY(tp.districts)) \
-             ORDER BY tp.rating DESC, tp.id LIMIT 200",
+             ORDER BY (tp.reviews >= $3) DESC, tp.rating DESC, tp.reviews DESC, tp.id LIMIT 200",
         )
         .bind(category)
         .bind(district)
+        // Established technicians first, by rating; the new ones after,
+        // instead of on top with the 5.0 every profile starts at (MVP-14).
+        .bind(crate::features::technician::domain::technician_profile::MIN_REVIEWS_FOR_RATING)
         .fetch_all(&self.pool)
         .await
         .map_err(|e| TechnicianError::Repository(e.to_string()))?;

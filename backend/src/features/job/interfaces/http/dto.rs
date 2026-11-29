@@ -23,6 +23,7 @@ pub struct JobRequestResponse {
     pub payment_done: bool,
     pub mobility_included: bool,
     pub agreed_price: Option<i32>,
+    pub agreed_eta: Option<String>,
     pub rating: Option<i32>,
     pub title: Option<String>,
     pub address: Option<String>,
@@ -59,6 +60,7 @@ impl From<JobRequest> for JobRequestResponse {
             payment_done: j.payment_done,
             mobility_included: j.mobility_included,
             agreed_price: j.agreed_price,
+            agreed_eta: j.agreed_eta,
             rating: j.rating,
             title: j.title,
             address: j.address,
@@ -188,6 +190,36 @@ impl CreateJobRequest {
     }
 }
 
+/// What the technician commits to when accepting a direct hire: the same
+/// two things an offer carries (MVP-12).
+#[derive(Deserialize)]
+pub struct AcceptDirectJobRequest {
+    pub price: i32,
+    pub eta: String,
+}
+
+#[derive(Deserialize)]
+pub struct WithdrawJobRequest {
+    pub reason: String,
+}
+
+pub const MAX_WITHDRAWAL_REASON_CHARS: usize = 300;
+
+impl WithdrawJobRequest {
+    /// The reason is required: it is what the client is told and what the
+    /// technician's record keeps (MVP-09).
+    pub fn validated_reason(&self) -> Result<String, AppError> {
+        validation::required_text("reason", &self.reason, MAX_WITHDRAWAL_REASON_CHARS)
+    }
+}
+
+#[derive(Serialize)]
+pub struct WithdrawJobResponse {
+    /// `"reopened"`: the auction went back to the client's other offers.
+    /// `"cancelled"`: the direct hire ended.
+    pub outcome: &'static str,
+}
+
 #[derive(Deserialize)]
 pub struct PayFeeRequest {
     pub payment_method: String,
@@ -260,6 +292,9 @@ pub struct JobOfferResponse {
     pub mono: String,
     pub oficio: String,
     pub rating: f64,
+    pub reviews: i32,
+    /// See `TechnicianResponse::is_new` (MVP-14).
+    pub is_new: bool,
     pub verified: bool,
 }
 
@@ -275,6 +310,8 @@ impl From<JobOffer> for JobOfferResponse {
             mono: o.mono,
             oficio: o.oficio,
             rating: o.rating,
+            reviews: o.reviews,
+            is_new: o.reviews < crate::features::technician::domain::technician_profile::MIN_REVIEWS_FOR_RATING,
             verified: o.verified,
         }
     }

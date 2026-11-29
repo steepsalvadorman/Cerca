@@ -213,7 +213,7 @@ async fn the_client_hears_whether_a_direct_request_was_accepted_or_declined(pool
 
     let accepted = world.direct_job(client, profile_id).await;
     let declined = world.direct_job(client, profile_id).await;
-    let (status, _) = world.call(as_technician, "POST", &format!("/jobs/{accepted}/accept"), None).await;
+    let (status, _) = world.call(as_technician, "POST", &format!("/jobs/{accepted}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) = world.call(as_technician, "POST", &format!("/jobs/{declined}/decline"), None).await;
     assert_eq!(status, StatusCode::OK);
@@ -352,7 +352,7 @@ async fn a_refused_action_notifies_nobody(pool: PgPool) {
 
     // Another technician tries to accept a job that names someone else.
     let (intruder, _) = world.technician(None).await;
-    let (status, _) = world.call(Some((intruder, Role::Technician)), "POST", &format!("/jobs/{job}/accept"), None).await;
+    let (status, _) = world.call(Some((intruder, Role::Technician)), "POST", &format!("/jobs/{job}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
     assert!(status.is_client_error());
     let _ = technician;
 
@@ -496,7 +496,7 @@ async fn the_client_sees_the_phone_only_while_the_job_is_active(pool: PgPool) {
     let (_, pending) = world.call(as_client, "GET", &format!("/jobs/{job}"), None).await;
     assert!(pending.get("technician_phone").is_none(), "no agreement yet");
 
-    world.call(as_technician, "POST", &format!("/jobs/{job}/accept"), None).await;
+    world.call(as_technician, "POST", &format!("/jobs/{job}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
     let (_, active) = world.call(as_client, "GET", &format!("/jobs/{job}"), None).await;
     assert_eq!(active["status"], "active");
     assert_eq!(active["technician_phone"], "+51987654321");

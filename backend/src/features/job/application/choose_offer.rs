@@ -60,6 +60,9 @@ impl ChooseOfferUseCase {
         // offer already required a free credit, so the client is never
         // refused the offer they picked.
         job.assign_winner(offer.technician_profile_id, offer.price)?;
+        // The offer's arrival estimate is kept with its price, so the
+        // client sees both on the job, as for a direct hire (MVP-12).
+        job.agree_terms(offer.price, offer.eta.clone());
         self.job_repo.assign_winner(&job).await?;
         Ok(())
     }

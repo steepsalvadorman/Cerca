@@ -66,7 +66,12 @@ class _BiddingScreenState extends ConsumerState<BiddingScreen> {
     if (state.sortBy == SortBy.price) {
       offers.sort((a, b) => a.price.compareTo(b.price));
     } else {
-      offers.sort((a, b) => b.rating.compareTo(a.rating));
+      // A new technician's 5.0 is the default, not a score: established
+      // ones first, by rating (MVP-14).
+      offers.sort((a, b) {
+        if (a.isNew != b.isNew) return a.isNew ? 1 : -1;
+        return b.rating.compareTo(a.rating);
+      });
     }
 
     return Scaffold(
@@ -240,8 +245,15 @@ class _OfferCard extends StatelessWidget {
                         style: CercaText.sora(fontSize: 11.5, color: AppColors.cercaTextSecondary),
                         children: [
                           TextSpan(text: '${offer.oficio} · '),
-                          TextSpan(text: '★', style: CercaText.sora(fontSize: 11.5, color: AppColors.cercaStar)),
-                          TextSpan(text: ' ${offer.rating}'),
+                          if (offer.isNew)
+                            TextSpan(
+                              text: 'Nuevo',
+                              style: CercaText.sora(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.cercaPrimary),
+                            )
+                          else ...[
+                            TextSpan(text: '★', style: CercaText.sora(fontSize: 11.5, color: AppColors.cercaStar)),
+                            TextSpan(text: ' ${offer.rating}'),
+                          ],
                         ],
                       ),
                     ),

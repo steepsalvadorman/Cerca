@@ -5,20 +5,20 @@ use uuid::Uuid;
 
 use crate::features::auth::interfaces::http::middleware::{ClientUser, CurrentUser, TechnicianUser};
 use crate::features::job::application::{
-    JobAccess, RespondDirectJobUseCase,
+    JobAccess, RespondDirectJobUseCase, WithdrawJobInput, WithdrawJobUseCase,
     AdvanceProgressUseCase, CancelJobInput, CancelJobUseCase, ChooseOfferInput, ChooseOfferUseCase,
     CreateJobInput, CreateJobUseCase, GetClientHistoryUseCase, GetJobOffersUseCase,
     GetJobRequestUseCase, GetTechnicianJobsUseCase, PayFeeInput, PayFeeUseCase, RateJobInput,
     RateJobUseCase, SubmitOfferInput, SubmitOfferUseCase,
 };
-use crate::features::job::domain::{JobError, JobStatus};
+use crate::features::job::domain::{JobError, JobStatus, WithdrawalOutcome};
 use crate::features::notifications::application::Notifier;
 use crate::features::notifications::domain::PushEvent;
 use crate::shared::AppError;
 use crate::state::AppState;
 
 use super::dto::{
-    CancelJobRequest, ChooseOfferRequest, CreateJobRequest, JobOfferResponse, JobRequestResponse,
+    AcceptDirectJobRequest, CancelJobRequest, ChooseOfferRequest, WithdrawJobRequest, WithdrawJobResponse, CreateJobRequest, JobOfferResponse, JobRequestResponse,
     JobView, PayFeeRequest, PayFeeResponse, RateJobRequest, SubmitOfferRequest, TechnicianJobsResponse,
 };
 
@@ -131,9 +131,10 @@ pub async fn accept_direct_job(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     current_user: TechnicianUser,
+    Json(body): Json<AcceptDirectJobRequest>,
 ) -> Result<StatusCode, AppError> {
     RespondDirectJobUseCase::new(state.job_repository.clone(), state.technician_repository.clone())
-        .accept(id, current_user.user_id)
+        .accept(id, current_user.user_id, body.price, &body.eta)
         .await?;
     Notifier::from_state(&state).notify(PushEvent::DirectRequestAnswered { job_id: id, accepted: true });
     Ok(StatusCode::OK)
@@ -149,6 +150,24 @@ pub async fn decline_direct_job(
         .await?;
     Notifier::from_state(&state).notify(PushEvent::DirectRequestAnswered { job_id: id, accepted: false });
     Ok(StatusCode::OK)
+}
+
+/// The assigned technician leaves the job (MVP-09). Technician-only by
+/// the extractor; the use case checks they are the one on it.
+pub async fn withdraw_job(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    current_user: TechnicianUser,
+    Json(body): Json<WithdrawJobRequest>,
+) -> Result<Json<WithdrawJobResponse>, AppError> {
+    let reason = body.validated_reason()?;
+    let outcome = WithdrawJobUseCase::new(state.job_repository.clone(), state.technician_repository.clone())
+        .execute(WithdrawJobInput { job_request_id: id, technician_user_id: current_user.user_id, reason })
+        .await?;
+
+    let reopened = outcome == WithdrawalOutcome::Reopened;
+    Notifier::from_state(&state).notify(PushEvent::TechnicianWithdrew { job_id: id, reopened });
+    Ok(Json(WithdrawJobResponse { outcome: if reopened { "reopened" } else { "cancelled" } }))
 }
 
 pub async fn rate_job(

@@ -99,10 +99,11 @@ class JobRepository {
     }
   }
 
-  /// The named technician accepts a direct hire (costs one credit).
-  Future<void> acceptDirect(String jobId) async {
+  /// The named technician accepts a direct hire (costs one credit),
+  /// naming the price and when they can go, as an offer does (MVP-12).
+  Future<void> acceptDirect(String jobId, {required int price, required String eta}) async {
     try {
-      await _dio.post('/jobs/$jobId/accept');
+      await _dio.post('/jobs/$jobId/accept', data: {'price': price, 'eta': eta});
     } on DioException catch (e) {
       throw apiExceptionOf(e);
     }
@@ -112,6 +113,18 @@ class JobRepository {
   Future<void> declineDirect(String jobId) async {
     try {
       await _dio.post('/jobs/$jobId/decline');
+    } on DioException catch (e) {
+      throw apiExceptionOf(e);
+    }
+  }
+
+  /// The assigned technician leaves the job (MVP-09). Returns true when an
+  /// auction went back to the client's other offers, false when a direct
+  /// hire ended.
+  Future<bool> withdraw(String jobId, {required String reason}) async {
+    try {
+      final response = await _dio.post('/jobs/$jobId/withdraw', data: {'reason': reason});
+      return (response.data as Map<String, dynamic>)['outcome'] == 'reopened';
     } on DioException catch (e) {
       throw apiExceptionOf(e);
     }
