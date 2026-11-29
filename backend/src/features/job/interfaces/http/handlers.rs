@@ -36,6 +36,10 @@ pub async fn create_job(
             job_kind: body.job_kind,
             title: body.title,
             address: body.address,
+            // Stored exactly as validated: matching is equality, so
+            // " miraflores" would otherwise be a district of its own.
+            category: body.category.map(|c| c.trim().to_string()),
+            district: body.district.map(|d| d.trim().to_string()),
             mobility_included: body.mobility_included,
         })
         .await?;

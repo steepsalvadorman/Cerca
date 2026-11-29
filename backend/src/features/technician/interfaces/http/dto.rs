@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::features::technician::domain::{TechTeam, TechnicianDocument, TechnicianProfile};
+use crate::shared::catalog::{DISTRICTS, TRADE_CATEGORIES};
 use crate::shared::{validation, AppError};
 
 #[derive(Serialize)]
@@ -11,13 +12,11 @@ pub struct TechnicianResponse {
     pub oficio: String,
     pub rating: f64,
     pub reviews: i32,
-    pub distance: String,
     pub price_label: String,
-    pub pin_top: f64,
-    pub pin_left: f64,
     pub coverage_km: i32,
     pub available_days: Vec<String>,
     pub categories: Vec<String>,
+    pub districts: Vec<String>,
     pub is_verified: bool,
 }
 
@@ -30,13 +29,11 @@ impl From<TechnicianProfile> for TechnicianResponse {
             oficio: p.oficio,
             rating: p.rating,
             reviews: p.reviews,
-            distance: p.distance,
             price_label: p.price_label,
-            pin_top: p.pin_top,
-            pin_left: p.pin_left,
             coverage_km: p.coverage_km,
             available_days: p.available_days,
             categories: p.categories,
+            districts: p.districts,
             is_verified: p.is_verified,
         }
     }
@@ -96,6 +93,11 @@ pub struct SaveProfileRequest {
     pub coverage_km: i32,
     pub available_days: Vec<String>,
     pub categories: Vec<String>,
+    /// Where the technician works. Defaults to empty so an older app
+    /// build gets the "elige al menos un distrito" message instead of a
+    /// deserialization error.
+    #[serde(default)]
+    pub districts: Vec<String>,
 }
 
 pub const MAX_OFICIO_CHARS: usize = 80;
@@ -106,22 +108,6 @@ pub const MIN_COVERAGE_KM: i32 = 1;
 /// (GAP-32).
 pub const MAX_COVERAGE_KM: i32 = 500;
 pub const WEEK_DAYS: [&str; 7] = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
-/// The canonical trade list. The client's own list is a copy of this one;
-/// this is the copy that decides.
-pub const TRADE_CATEGORIES: [&str; 12] = [
-    "gasfiteria",
-    "electricidad",
-    "carpinteria",
-    "pintura",
-    "cerrajeria",
-    "electrodomesticos",
-    "jardineria",
-    "climatizacion",
-    "piscinas",
-    "pozos",
-    "tarrajeo",
-    "construccion",
-];
 
 impl SaveProfileRequest {
     pub fn validate(&self) -> Result<(), AppError> {
@@ -149,6 +135,15 @@ impl SaveProfileRequest {
         // Without this a technician advertised `categories: ["xyz"]` and
         // appeared in `/providers` for a trade they do not work in.
         validation::list_of_known("categories", &self.categories, &TRADE_CATEGORIES, 12)?;
+
+        // Without a district the technician matches no job at all, so an
+        // empty list is refused rather than saved as a silent dead end.
+        if self.districts.is_empty() {
+            return Err(AppError::Validation(
+                "selecciona al menos un distrito donde trabajas".to_string(),
+            ));
+        }
+        validation::list_of_known("districts", &self.districts, &DISTRICTS, DISTRICTS.len())?;
 
         Ok(())
     }

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::features::client::domain::{ClientAddress, ClientPaymentMethod};
+use crate::shared::catalog::DISTRICTS;
 use crate::shared::{validation, AppError};
 
 pub const MAX_ADDRESS_LABEL_CHARS: usize = 60;
@@ -14,6 +15,7 @@ pub struct AddressResponse {
     pub id: Uuid,
     pub label: String,
     pub detail: String,
+    pub district: Option<String>,
 }
 
 impl From<ClientAddress> for AddressResponse {
@@ -22,6 +24,7 @@ impl From<ClientAddress> for AddressResponse {
             id: a.id,
             label: a.label,
             detail: a.detail,
+            district: a.district,
         }
     }
 }
@@ -30,6 +33,10 @@ impl From<ClientAddress> for AddressResponse {
 pub struct AddAddressRequest {
     pub label: String,
     pub detail: String,
+    /// Optional so addresses keep working without one; when present it
+    /// must be a known district, because a new request starts from it.
+    #[serde(default)]
+    pub district: Option<String>,
 }
 
 impl AddAddressRequest {
@@ -41,6 +48,13 @@ impl AddAddressRequest {
         Ok(Self {
             label: validation::required_text("label", &self.label, MAX_ADDRESS_LABEL_CHARS)?,
             detail: validation::required_text("detail", &self.detail, MAX_ADDRESS_DETAIL_CHARS)?,
+            district: match self.district.as_deref().map(str::trim) {
+                None | Some("") => None,
+                Some(district) => {
+                    validation::one_of("district", district, &DISTRICTS)?;
+                    Some(district.to_string())
+                }
+            },
         })
     }
 }

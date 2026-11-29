@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClientAddress {
 
- String get id; String get label; String get detail;
+ String get id; String get label; String get detail;/// District slug, or `null` for addresses saved before districts.
+ String? get district;
 /// Create a copy of ClientAddress
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $ClientAddressCopyWith<ClientAddress> get copyWith => _$ClientAddressCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClientAddress&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.detail, detail) || other.detail == detail));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClientAddress&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.district, district) || other.district == district));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,label,detail);
+int get hashCode => Object.hash(runtimeType,id,label,detail,district);
 
 @override
 String toString() {
-  return 'ClientAddress(id: $id, label: $label, detail: $detail)';
+  return 'ClientAddress(id: $id, label: $label, detail: $detail, district: $district)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $ClientAddressCopyWith<$Res>  {
   factory $ClientAddressCopyWith(ClientAddress value, $Res Function(ClientAddress) _then) = _$ClientAddressCopyWithImpl;
 @useResult
 $Res call({
- String id, String label, String detail
+ String id, String label, String detail, String? district
 });
 
 
@@ -65,12 +66,13 @@ class _$ClientAddressCopyWithImpl<$Res>
 
 /// Create a copy of ClientAddress
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? detail = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? detail = null,Object? district = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,detail: null == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
-as String,
+as String,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -155,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String detail)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String detail,  String? district)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClientAddress() when $default != null:
-return $default(_that.id,_that.label,_that.detail);case _:
+return $default(_that.id,_that.label,_that.detail,_that.district);case _:
   return orElse();
 
 }
@@ -176,10 +178,10 @@ return $default(_that.id,_that.label,_that.detail);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String detail)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String detail,  String? district)  $default,) {final _that = this;
 switch (_that) {
 case _ClientAddress():
-return $default(_that.id,_that.label,_that.detail);case _:
+return $default(_that.id,_that.label,_that.detail,_that.district);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +198,10 @@ return $default(_that.id,_that.label,_that.detail);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String detail)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String detail,  String? district)?  $default,) {final _that = this;
 switch (_that) {
 case _ClientAddress() when $default != null:
-return $default(_that.id,_that.label,_that.detail);case _:
+return $default(_that.id,_that.label,_that.detail,_that.district);case _:
   return null;
 
 }
@@ -211,12 +213,14 @@ return $default(_that.id,_that.label,_that.detail);case _:
 @JsonSerializable()
 
 class _ClientAddress implements ClientAddress {
-  const _ClientAddress({required this.id, required this.label, required this.detail});
+  const _ClientAddress({required this.id, required this.label, required this.detail, this.district});
   factory _ClientAddress.fromJson(Map<String, dynamic> json) => _$ClientAddressFromJson(json);
 
 @override final  String id;
 @override final  String label;
 @override final  String detail;
+/// District slug, or `null` for addresses saved before districts.
+@override final  String? district;
 
 /// Create a copy of ClientAddress
 /// with the given fields replaced by the non-null parameter values.
@@ -231,16 +235,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClientAddress&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.detail, detail) || other.detail == detail));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClientAddress&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.district, district) || other.district == district));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,label,detail);
+int get hashCode => Object.hash(runtimeType,id,label,detail,district);
 
 @override
 String toString() {
-  return 'ClientAddress(id: $id, label: $label, detail: $detail)';
+  return 'ClientAddress(id: $id, label: $label, detail: $detail, district: $district)';
 }
 
 
@@ -251,7 +255,7 @@ abstract mixin class _$ClientAddressCopyWith<$Res> implements $ClientAddressCopy
   factory _$ClientAddressCopyWith(_ClientAddress value, $Res Function(_ClientAddress) _then) = __$ClientAddressCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String label, String detail
+ String id, String label, String detail, String? district
 });
 
 
@@ -268,12 +272,13 @@ class __$ClientAddressCopyWithImpl<$Res>
 
 /// Create a copy of ClientAddress
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? detail = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? detail = null,Object? district = freezed,}) {
   return _then(_ClientAddress(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,detail: null == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
-as String,
+as String,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

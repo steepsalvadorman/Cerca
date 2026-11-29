@@ -7,9 +7,13 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../cerca/presentation/widgets/district_picker.dart';
 
-typedef AddressSelection = ({String label, String detail});
+/// [district] is a slug from `CercaSeedData.districts`. The sheet does
+/// not let the person confirm without one: every job needs it.
+typedef AddressSelection = ({String label, String detail, String district});
 
 Future<AddressSelection?> showAddressPicker(BuildContext context) =>
     showModalBottomSheet<AddressSelection>(
@@ -42,6 +46,12 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
   bool _locating = false;
   bool _readingAddress = false;
   String? _locationMessage;
+  String? _district;
+  String? _districtError;
+
+  /// Whether the person picked the district themselves. Once they have,
+  /// moving the map no longer overwrites it with the geocoder's guess.
+  bool _districtChosenByHand = false;
 
   @override
   void initState() {
@@ -154,7 +164,14 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
       );
       if (places.isNotEmpty && mounted) {
         _addressController.text = formatPlacemark(places.first);
-        setState(() => _locationMessage = null);
+        final detected = districtOfPlacemark(places.first);
+        setState(() {
+          _locationMessage = null;
+          if (detected != null && !_districtChosenByHand) {
+            _district = detected;
+            _districtError = null;
+          }
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -179,7 +196,12 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
       );
       return;
     }
-    Navigator.of(context).pop((label: label, detail: detail));
+    final district = _district;
+    if (district == null) {
+      setState(() => _districtError = 'Elige el distrito de esta dirección.');
+      return;
+    }
+    Navigator.of(context).pop((label: label, detail: detail, district: district));
   }
 
   @override
@@ -330,6 +352,16 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
                     : const Icon(Icons.edit_location_alt_outlined),
               ),
             ),
+            const SizedBox(height: 8),
+            DistrictField(
+              value: _district,
+              errorText: _districtError,
+              onChanged: (value) => setState(() {
+                _district = value;
+                _districtError = null;
+                _districtChosenByHand = true;
+              }),
+            ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -344,6 +376,18 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
       ),
     );
   }
+}
+
+/// The Cerca district a geocoded place falls in, or `null` when it cannot
+/// tell. In Lima the district usually comes as `subLocality`; `locality`
+/// is often just "Lima" for the whole city, so it only counts when it
+/// names something more specific than that.
+String? districtOfPlacemark(Placemark place) {
+  final fromSubLocality = CercaSeedData.districtIdForPlace(place.subLocality);
+  if (fromSubLocality != null) return fromSubLocality;
+  final locality = place.locality;
+  if (locality == null || CercaSeedData.fold(locality) == 'lima') return null;
+  return CercaSeedData.districtIdForPlace(locality);
 }
 
 String formatPlacemark(Placemark place) {

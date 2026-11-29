@@ -25,13 +25,29 @@ class SelectedCategory extends _$SelectedCategory {
   void clear() => state = null;
 }
 
-/// Home screen's technician/team listing (`GET /providers`).
+/// Which district the home screen is limited to, or `null` for all.
+/// Its id matches `technician_profiles.districts` in the backend
+/// (`miraflores`, `san_isidro`, …), and it is set from the request form
+/// so "Contactar directo" lists only technicians who cover the job's
+/// district (docs/qa/vacios-mvp.md, MVP-02).
+@riverpod
+class SelectedDistrict extends _$SelectedDistrict {
+  @override
+  String? build() => null;
+
+  void select(String districtId) => state = districtId;
+
+  void clear() => state = null;
+}
+
+/// Home screen's technician listing (`GET /providers`).
 @riverpod
 class ProvidersController extends _$ProvidersController {
   @override
   Future<ProvidersPage> build() {
-    // `watch`, so picking a category refetches on its own.
+    // `watch`, so picking a category or a district refetches on its own.
     final category = ref.watch(selectedCategoryProvider);
-    return ref.read(technicianRepositoryProvider).getProviders(category: category);
+    final district = ref.watch(selectedDistrictProvider);
+    return ref.read(technicianRepositoryProvider).getProviders(category: category, district: district);
   }
 }

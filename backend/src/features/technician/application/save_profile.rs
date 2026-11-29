@@ -11,6 +11,7 @@ pub struct SaveTechnicianProfileInput {
     pub coverage_km: i32,
     pub available_days: Vec<String>,
     pub categories: Vec<String>,
+    pub districts: Vec<String>,
 }
 
 pub struct SaveTechnicianProfileUseCase {
@@ -42,6 +43,7 @@ impl SaveTechnicianProfileUseCase {
                 p.coverage_km = input.coverage_km;
                 p.available_days = input.available_days;
                 p.categories = input.categories;
+                p.districts = input.districts;
                 p
             }
             None => {
@@ -54,13 +56,11 @@ impl SaveTechnicianProfileUseCase {
                     oficio: input.oficio,
                     rating: 5.0,
                     reviews: 0,
-                    distance: "0.5 km".to_string(),
                     price_label: input.price_label,
-                    pin_top: 0.45, // Default mock coordinate pin position
-                    pin_left: 0.35,
                     coverage_km: input.coverage_km,
                     available_days: input.available_days,
                     categories: input.categories,
+                    districts: input.districts,
                     is_verified: false,
                 }
             }

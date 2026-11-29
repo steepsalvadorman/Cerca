@@ -28,11 +28,11 @@ class ClientAccountController extends _$ClientAccountController {
     return ClientAccountData(addresses: results.$1, paymentMethods: results.$2);
   }
 
-  Future<void> addAddress({required String label, required String detail}) async {
+  Future<void> addAddress({required String label, required String detail, String? district}) async {
     final repo = ref.read(clientRepositoryProvider);
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      await repo.addAddress(label: label, detail: detail);
+      await repo.addAddress(label: label, detail: detail, district: district);
       final results = await (repo.getAddresses(), repo.getPaymentMethods()).wait;
       return ClientAccountData(addresses: results.$1, paymentMethods: results.$2);
     });

@@ -6,6 +6,7 @@ import '../../../../core/router/route_paths.dart';
 import '../../../../core/router/back_navigation.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../cerca/application/cerca_controller.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../cerca/presentation/widgets/verified_badge.dart';
@@ -16,11 +17,10 @@ class _ProfileView {
     required this.mono,
     required this.name,
     required this.oficio,
-    required this.distance,
     required this.rating,
     required this.reviews,
     required this.priceLabel,
-    this.coverageKm,
+    this.districts = const [],
     this.availableDays = const [],
     this.categories = const [],
     this.isVerified = false,
@@ -29,11 +29,11 @@ class _ProfileView {
   final String mono;
   final String name;
   final String oficio;
-  final String distance;
   final double rating;
   final int reviews;
   final String priceLabel;
-  final int? coverageKm;
+  /// District slugs the technician covers, as they listed them.
+  final List<String> districts;
   final List<String> availableDays;
   final List<String> categories;
   final bool isVerified;
@@ -56,11 +56,10 @@ class TechnicianProfileScreen extends ConsumerWidget {
             mono: t.mono,
             name: t.name,
             oficio: t.oficio,
-            distance: t.distance,
             rating: t.rating,
             reviews: t.reviews,
             priceLabel: t.priceLabel,
-            coverageKm: t.coverageKm,
+            districts: t.districts,
             availableDays: t.availableDays,
             categories: t.categories,
             isVerified: t.isVerified,
@@ -180,7 +179,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              // Rating, reviews and distance live in the stats row
+                              // Rating and reviews live in the stats row
                               // below; repeating them here said everything twice.
                               Text(
                                 provider.oficio,
@@ -190,7 +189,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
                               _StatsRow(items: [
                                 _Stat('${provider.rating}', 'Calificación'),
                                 _Stat('${provider.reviews}', 'Reseñas'),
-                                _Stat(provider.distance, 'Distancia'),
                               ]),
                               const SizedBox(height: 7),
                               const _DataSourceLabel(
@@ -207,11 +205,11 @@ class TechnicianProfileScreen extends ConsumerWidget {
                                     label: 'Tarifa referencial',
                                     value: provider.priceLabel,
                                   ),
-                                  if (provider.coverageKm != null)
+                                  if (provider.districts.isNotEmpty)
                                     _DetailLine(
                                       icon: Icons.location_on_outlined,
-                                      label: 'Cobertura',
-                                      value: 'Hasta ${provider.coverageKm} km',
+                                      label: 'Atiende en',
+                                      value: provider.districts.map(CercaSeedData.districtLabel).join(', '),
                                     ),
                                   if (provider.availableDays.isNotEmpty)
                                     _DetailLine(

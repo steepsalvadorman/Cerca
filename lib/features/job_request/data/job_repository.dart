@@ -31,6 +31,8 @@ class JobRepository {
     required String jobKind,
     String? title,
     String? address,
+    required String category,
+    required String district,
     bool? mobilityIncluded,
   }) async {
     try {
@@ -40,6 +42,8 @@ class JobRepository {
         'job_kind': jobKind,
         'title': title,
         'address': address,
+        'category': category,
+        'district': district,
         'mobility_included': mobilityIncluded,
       });
       return JobRequest.fromJson(response.data as Map<String, dynamic>);

@@ -79,6 +79,8 @@ impl Ctx {
                 title: None,
                 address: None,
                 mobility_included: None,
+                category: None,
+                district: None,
             })
             .await
             .unwrap();

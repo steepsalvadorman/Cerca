@@ -10,6 +10,7 @@ import '../../../cerca/application/cerca_controller.dart';
 import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_header.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../cerca/presentation/widgets/district_picker.dart';
 import '../../../cerca/presentation/widgets/monogram_avatar.dart';
 import '../../../cerca/presentation/widgets/primary_action_button.dart';
 import '../../application/tech_profile_controller.dart';
@@ -39,10 +40,11 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
     if (_oficioController.text.trim().isEmpty ||
         _priceController.text.trim().isEmpty ||
         cercaState.techCategories.isEmpty ||
+        cercaState.techDistricts.isEmpty ||
         cercaState.availableDays.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Completa oficio, tarifa, categorías y al menos un día disponible.'),
+          content: Text('Completa oficio, tarifa, categorías, al menos un distrito y un día disponible.'),
         ),
       );
       return;
@@ -53,6 +55,7 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
           coverageKm: cercaState.coverageKm,
           availableDays: cercaState.availableDays.toList(),
           categories: cercaState.techCategories.toList(),
+          districts: cercaState.techDistricts.toList(),
         );
     if (!mounted) return;
 
@@ -86,6 +89,7 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
           if (!profile.categories.contains(c)) controller.toggleTechCategory(c);
         }
         controller.setCoverageKm(profile.coverageKm);
+        controller.setTechDistricts(profile.districts.toSet());
         for (final d in profile.availableDays) {
           if (!state.availableDays.contains(d)) controller.toggleDay(d);
         }
@@ -181,25 +185,19 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _FieldLabel('Radio de cobertura'),
-                        Text(
-                          '${state.coverageKm} km',
-                          style: CercaText.sora(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.cercaPrimary),
-                        ),
-                      ],
-                    ),
-                    Slider(
-                      value: state.coverageKm.toDouble(),
-                      min: 1,
-                      max: 25,
-                      divisions: 24,
-                      activeColor: AppColors.cercaPrimary,
-                      onChanged: (v) => controller.setCoverageKm(v.round()),
-                    ),
+                    // Replaces the coverage radius: no query ever used it,
+                    // and the bidding feed and the client's search now
+                    // match on districts (docs/qa/vacios-mvp.md, MVP-02).
+                    _FieldLabel('Distritos que atiendes'),
                     const SizedBox(height: 8),
+                    _DistrictsSelector(
+                      districts: state.techDistricts,
+                      onEdit: () async {
+                        final picked = await showDistrictMultiPicker(context, selected: state.techDistricts);
+                        if (picked != null) controller.setTechDistricts(picked);
+                      },
+                    ),
+                    const SizedBox(height: 16),
                     _FieldLabel('Disponibilidad'),
                     const SizedBox(height: 8),
                     Row(
@@ -381,6 +379,43 @@ class _DayChip extends StatelessWidget {
           style: CercaText.sora(fontSize: 11.5, fontWeight: FontWeight.w600, color: active ? Colors.white : AppColors.cercaTextPrimary),
         ),
       ),
+    );
+  }
+}
+
+/// The chosen districts as chips, plus the button that opens the picker.
+class _DistrictsSelector extends StatelessWidget {
+  const _DistrictsSelector({required this.districts, required this.onEdit});
+
+  final Set<String> districts;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = CercaSeedData.districts.where((d) => districts.contains(d.id)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (sorted.isEmpty)
+          Text(
+            'Aún no elegiste distritos: sin ellos no recibirás solicitudes.',
+            style: CercaText.sora(fontSize: 12, color: AppColors.cercaDangerText),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final d in sorted) _Chip(label: d.label, active: true, onTap: onEdit),
+            ],
+          ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+          label: Text(sorted.isEmpty ? 'Elegir distritos' : 'Cambiar distritos'),
+        ),
+      ],
     );
   }
 }

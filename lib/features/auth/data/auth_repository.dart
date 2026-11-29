@@ -88,6 +88,7 @@ class AuthRepository {
           'coverage_km': 5,
           'available_days': <String>[],
           'categories': <String>[],
+          'districts': <String>[],
         },
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );

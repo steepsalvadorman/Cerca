@@ -50,12 +50,12 @@ AND email LIKE '%@cerca.com';
 -- Technician profiles. Prices are in SOLES, matching migration
 -- 0007_peru_currency_seed_data.sql (the CLP figures in the original
 -- 0002 are gone; see GAP-95 for the same bug on the Flutter side).
-INSERT INTO technician_profiles (id, user_id, oficio, rating, reviews, distance, price_label, pin_top, pin_left, coverage_km, available_days, categories, is_verified)
+INSERT INTO technician_profiles (id, user_id, oficio, rating, reviews, price_label, coverage_km, available_days, categories, districts, is_verified)
 VALUES
-    (1, '00000000-0000-0000-0000-000000000001', 'Gasfitero', 4.9, 132, '0.6 km', 'Desde S/ 60', 0.30, 0.60, 10, ARRAY['lun','mar','mie','jue','vie'], ARRAY['gasfiteria'], TRUE),
-    (2, '00000000-0000-0000-0000-000000000002', 'Electricista', 4.8, 97, '1.1 km', 'Desde S/ 70', 0.55, 0.25, 8, ARRAY['lun','mar','mie','jue','vie','sab'], ARRAY['electricidad'], TRUE),
-    (3, '00000000-0000-0000-0000-000000000003', 'Carpintero', 4.7, 64, '1.4 km', 'Desde S/ 80', 0.20, 0.20, 12, ARRAY['lun','mar','mie','jue','vie'], ARRAY['carpinteria'], TRUE),
-    (4, '00000000-0000-0000-0000-000000000004', 'Cerrajera', 4.9, 210, '2.0 km', 'Desde S/ 50', 0.65, 0.75, 15, ARRAY['lun','mar','mie','jue','vie','sab','dom'], ARRAY['cerrajeria'], TRUE)
+    (1, '00000000-0000-0000-0000-000000000001', 'Gasfitero', 4.9, 132, 'Desde S/ 60', 10, ARRAY['lun','mar','mie','jue','vie'], ARRAY['gasfiteria'], ARRAY['miraflores','san_isidro','surquillo','barranco'], TRUE),
+    (2, '00000000-0000-0000-0000-000000000002', 'Electricista', 4.8, 97, 'Desde S/ 70', 8, ARRAY['lun','mar','mie','jue','vie','sab'], ARRAY['electricidad'], ARRAY['san_isidro','lince','jesus_maria','san_borja'], TRUE),
+    (3, '00000000-0000-0000-0000-000000000003', 'Carpintero', 4.7, 64, 'Desde S/ 80', 12, ARRAY['lun','mar','mie','jue','vie'], ARRAY['carpinteria'], ARRAY['santiago_de_surco','la_molina','san_borja'], TRUE),
+    (4, '00000000-0000-0000-0000-000000000004', 'Cerrajera', 4.9, 210, 'Desde S/ 50', 15, ARRAY['lun','mar','mie','jue','vie','sab','dom'], ARRAY['cerrajeria'], ARRAY['miraflores','barranco','chorrillos','santiago_de_surco'], TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 -- Advance the technician sequence past the explicit ids above, or the next
@@ -75,10 +75,10 @@ SELECT setval('tech_teams_id_seq', (SELECT COALESCE(MAX(id), 0) FROM tech_teams)
 -- Default client profile, addresses and payment methods.
 INSERT INTO client_profiles (user_id, profile_saved) VALUES ('00000000-0000-0000-0000-000000000005', TRUE) ON CONFLICT (user_id) DO NOTHING;
 
-INSERT INTO client_addresses (id, client_id, label, detail)
+INSERT INTO client_addresses (id, client_id, label, detail, district)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000005', 'Casa', 'Av. Providencia 1234, depto 502'),
-    ('a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000005', 'Oficina', 'Av. Apoquindo 4500, piso 8')
+    ('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000005', 'Casa', 'Av. José Larco 1234, dpto. 502', 'miraflores'),
+    ('a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000005', 'Oficina', 'Av. Javier Prado Oeste 450, piso 8', 'san_isidro')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO client_payment_methods (id, client_id, label, detail)

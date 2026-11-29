@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CercaState {
 
- Set<String> get techCategories; int get coverageKm; Set<String> get availableDays; SortBy get sortBy; int get rating; int get selectedTechId;
+ Set<String> get techCategories; int get coverageKm; Set<String> get techDistricts; Set<String> get availableDays; SortBy get sortBy; int get rating; int get selectedTechId;
 /// Create a copy of CercaState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $CercaStateCopyWith<CercaState> get copyWith => _$CercaStateCopyWithImpl<CercaSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CercaState&&const DeepCollectionEquality().equals(other.techCategories, techCategories)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other.availableDays, availableDays)&&(identical(other.sortBy, sortBy) || other.sortBy == sortBy)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.selectedTechId, selectedTechId) || other.selectedTechId == selectedTechId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CercaState&&const DeepCollectionEquality().equals(other.techCategories, techCategories)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other.techDistricts, techDistricts)&&const DeepCollectionEquality().equals(other.availableDays, availableDays)&&(identical(other.sortBy, sortBy) || other.sortBy == sortBy)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.selectedTechId, selectedTechId) || other.selectedTechId == selectedTechId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(techCategories),coverageKm,const DeepCollectionEquality().hash(availableDays),sortBy,rating,selectedTechId);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(techCategories),coverageKm,const DeepCollectionEquality().hash(techDistricts),const DeepCollectionEquality().hash(availableDays),sortBy,rating,selectedTechId);
 
 @override
 String toString() {
-  return 'CercaState(techCategories: $techCategories, coverageKm: $coverageKm, availableDays: $availableDays, sortBy: $sortBy, rating: $rating, selectedTechId: $selectedTechId)';
+  return 'CercaState(techCategories: $techCategories, coverageKm: $coverageKm, techDistricts: $techDistricts, availableDays: $availableDays, sortBy: $sortBy, rating: $rating, selectedTechId: $selectedTechId)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $CercaStateCopyWith<$Res>  {
   factory $CercaStateCopyWith(CercaState value, $Res Function(CercaState) _then) = _$CercaStateCopyWithImpl;
 @useResult
 $Res call({
- Set<String> techCategories, int coverageKm, Set<String> availableDays, SortBy sortBy, int rating, int selectedTechId
+ Set<String> techCategories, int coverageKm, Set<String> techDistricts, Set<String> availableDays, SortBy sortBy, int rating, int selectedTechId
 });
 
 
@@ -62,11 +62,12 @@ class _$CercaStateCopyWithImpl<$Res>
 
 /// Create a copy of CercaState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? techCategories = null,Object? coverageKm = null,Object? availableDays = null,Object? sortBy = null,Object? rating = null,Object? selectedTechId = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? techCategories = null,Object? coverageKm = null,Object? techDistricts = null,Object? availableDays = null,Object? sortBy = null,Object? rating = null,Object? selectedTechId = null,}) {
   return _then(_self.copyWith(
 techCategories: null == techCategories ? _self.techCategories : techCategories // ignore: cast_nullable_to_non_nullable
 as Set<String>,coverageKm: null == coverageKm ? _self.coverageKm : coverageKm // ignore: cast_nullable_to_non_nullable
-as int,availableDays: null == availableDays ? _self.availableDays : availableDays // ignore: cast_nullable_to_non_nullable
+as int,techDistricts: null == techDistricts ? _self.techDistricts : techDistricts // ignore: cast_nullable_to_non_nullable
+as Set<String>,availableDays: null == availableDays ? _self.availableDays : availableDays // ignore: cast_nullable_to_non_nullable
 as Set<String>,sortBy: null == sortBy ? _self.sortBy : sortBy // ignore: cast_nullable_to_non_nullable
 as SortBy,rating: null == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int,selectedTechId: null == selectedTechId ? _self.selectedTechId : selectedTechId // ignore: cast_nullable_to_non_nullable
@@ -155,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Set<String> techCategories,  int coverageKm,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Set<String> techCategories,  int coverageKm,  Set<String> techDistricts,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CercaState() when $default != null:
-return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
+return $default(_that.techCategories,_that.coverageKm,_that.techDistricts,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
   return orElse();
 
 }
@@ -176,10 +177,10 @@ return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Set<String> techCategories,  int coverageKm,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Set<String> techCategories,  int coverageKm,  Set<String> techDistricts,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)  $default,) {final _that = this;
 switch (_that) {
 case _CercaState():
-return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
+return $default(_that.techCategories,_that.coverageKm,_that.techDistricts,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +197,10 @@ return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Set<String> techCategories,  int coverageKm,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Set<String> techCategories,  int coverageKm,  Set<String> techDistricts,  Set<String> availableDays,  SortBy sortBy,  int rating,  int selectedTechId)?  $default,) {final _that = this;
 switch (_that) {
 case _CercaState() when $default != null:
-return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
+return $default(_that.techCategories,_that.coverageKm,_that.techDistricts,_that.availableDays,_that.sortBy,_that.rating,_that.selectedTechId);case _:
   return null;
 
 }
@@ -211,7 +212,7 @@ return $default(_that.techCategories,_that.coverageKm,_that.availableDays,_that.
 
 
 class _CercaState implements CercaState {
-  const _CercaState({final  Set<String> techCategories = const {'gasfiteria', 'electrodomesticos'}, this.coverageKm = 8, final  Set<String> availableDays = const {'lun', 'mar', 'mie', 'jue', 'vie'}, this.sortBy = SortBy.price, this.rating = 0, this.selectedTechId = 1}): _techCategories = techCategories,_availableDays = availableDays;
+  const _CercaState({final  Set<String> techCategories = const {'gasfiteria', 'electrodomesticos'}, this.coverageKm = 8, final  Set<String> techDistricts = const <String>{}, final  Set<String> availableDays = const {'lun', 'mar', 'mie', 'jue', 'vie'}, this.sortBy = SortBy.price, this.rating = 0, this.selectedTechId = 1}): _techCategories = techCategories,_techDistricts = techDistricts,_availableDays = availableDays;
   
 
  final  Set<String> _techCategories;
@@ -222,6 +223,13 @@ class _CercaState implements CercaState {
 }
 
 @override@JsonKey() final  int coverageKm;
+ final  Set<String> _techDistricts;
+@override@JsonKey() Set<String> get techDistricts {
+  if (_techDistricts is EqualUnmodifiableSetView) return _techDistricts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_techDistricts);
+}
+
  final  Set<String> _availableDays;
 @override@JsonKey() Set<String> get availableDays {
   if (_availableDays is EqualUnmodifiableSetView) return _availableDays;
@@ -243,16 +251,16 @@ _$CercaStateCopyWith<_CercaState> get copyWith => __$CercaStateCopyWithImpl<_Cer
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CercaState&&const DeepCollectionEquality().equals(other._techCategories, _techCategories)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other._availableDays, _availableDays)&&(identical(other.sortBy, sortBy) || other.sortBy == sortBy)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.selectedTechId, selectedTechId) || other.selectedTechId == selectedTechId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CercaState&&const DeepCollectionEquality().equals(other._techCategories, _techCategories)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other._techDistricts, _techDistricts)&&const DeepCollectionEquality().equals(other._availableDays, _availableDays)&&(identical(other.sortBy, sortBy) || other.sortBy == sortBy)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.selectedTechId, selectedTechId) || other.selectedTechId == selectedTechId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_techCategories),coverageKm,const DeepCollectionEquality().hash(_availableDays),sortBy,rating,selectedTechId);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_techCategories),coverageKm,const DeepCollectionEquality().hash(_techDistricts),const DeepCollectionEquality().hash(_availableDays),sortBy,rating,selectedTechId);
 
 @override
 String toString() {
-  return 'CercaState(techCategories: $techCategories, coverageKm: $coverageKm, availableDays: $availableDays, sortBy: $sortBy, rating: $rating, selectedTechId: $selectedTechId)';
+  return 'CercaState(techCategories: $techCategories, coverageKm: $coverageKm, techDistricts: $techDistricts, availableDays: $availableDays, sortBy: $sortBy, rating: $rating, selectedTechId: $selectedTechId)';
 }
 
 
@@ -263,7 +271,7 @@ abstract mixin class _$CercaStateCopyWith<$Res> implements $CercaStateCopyWith<$
   factory _$CercaStateCopyWith(_CercaState value, $Res Function(_CercaState) _then) = __$CercaStateCopyWithImpl;
 @override @useResult
 $Res call({
- Set<String> techCategories, int coverageKm, Set<String> availableDays, SortBy sortBy, int rating, int selectedTechId
+ Set<String> techCategories, int coverageKm, Set<String> techDistricts, Set<String> availableDays, SortBy sortBy, int rating, int selectedTechId
 });
 
 
@@ -280,11 +288,12 @@ class __$CercaStateCopyWithImpl<$Res>
 
 /// Create a copy of CercaState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? techCategories = null,Object? coverageKm = null,Object? availableDays = null,Object? sortBy = null,Object? rating = null,Object? selectedTechId = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? techCategories = null,Object? coverageKm = null,Object? techDistricts = null,Object? availableDays = null,Object? sortBy = null,Object? rating = null,Object? selectedTechId = null,}) {
   return _then(_CercaState(
 techCategories: null == techCategories ? _self._techCategories : techCategories // ignore: cast_nullable_to_non_nullable
 as Set<String>,coverageKm: null == coverageKm ? _self.coverageKm : coverageKm // ignore: cast_nullable_to_non_nullable
-as int,availableDays: null == availableDays ? _self._availableDays : availableDays // ignore: cast_nullable_to_non_nullable
+as int,techDistricts: null == techDistricts ? _self._techDistricts : techDistricts // ignore: cast_nullable_to_non_nullable
+as Set<String>,availableDays: null == availableDays ? _self._availableDays : availableDays // ignore: cast_nullable_to_non_nullable
 as Set<String>,sortBy: null == sortBy ? _self.sortBy : sortBy // ignore: cast_nullable_to_non_nullable
 as SortBy,rating: null == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int,selectedTechId: null == selectedTechId ? _self.selectedTechId : selectedTechId // ignore: cast_nullable_to_non_nullable

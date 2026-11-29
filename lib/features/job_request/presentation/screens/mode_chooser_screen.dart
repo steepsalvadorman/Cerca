@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../cerca/presentation/widgets/district_picker.dart';
 import '../../../technician/application/providers_controller.dart';
 import '../../application/client_history_controller.dart';
 import '../../application/job_session_controller.dart';
@@ -25,9 +26,11 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
   bool _creating = false;
   String? _categoryId;
   String? _address;
+  String? _district;
   String? _categoryError;
   String? _descriptionError;
   String? _addressError;
+  String? _districtError;
   final _descriptionController = TextEditingController();
 
   @override
@@ -37,6 +40,7 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
     _categoryId = draft.categoryId ?? ref.read(selectedCategoryProvider);
     _descriptionController.text = draft.description;
     _address = draft.address;
+    _district = draft.district;
   }
 
   @override
@@ -48,6 +52,8 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
   /// Validates next to each field instead of a detached snackbar.
   /// [needsAddress] is true for bidding, which creates the job right away;
   /// the direct path asks for the address on the technician's request screen.
+  /// Both need the district: bidding sends it, and the direct path uses it
+  /// to list only technicians who cover it.
   bool _saveDraft({bool needsAddress = false}) {
     final categoryId = _categoryId;
     final description = _descriptionController.text.trim();
@@ -57,14 +63,21 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
       _addressError = needsAddress && (_address == null || _address!.isEmpty)
           ? 'Indica dónde es el trabajo.'
           : null;
+      _districtError = _district == null ? 'Elige el distrito del trabajo.' : null;
     });
-    if (_categoryError != null || _descriptionError != null || _addressError != null) return false;
+    if (_categoryError != null ||
+        _descriptionError != null ||
+        _addressError != null ||
+        _districtError != null) {
+      return false;
+    }
     final category = CercaSeedData.categories.firstWhere((item) => item.id == categoryId);
     ref.read(serviceRequestDraftProvider.notifier).save(
           categoryId: category.id,
           categoryLabel: category.label,
           description: description,
           address: _address,
+          district: _district,
         );
     return true;
   }
@@ -72,6 +85,7 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
   void _findTechnicians() {
     if (!_saveDraft()) return;
     ref.read(selectedCategoryProvider.notifier).select(_categoryId!);
+    ref.read(selectedDistrictProvider.notifier).select(_district!);
     context.go(RoutePaths.home);
   }
 
@@ -84,6 +98,8 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
             jobKind: 'bidding',
             title: draft.title,
             address: draft.address,
+            category: draft.categoryId!,
+            district: draft.district!,
           );
       ref.read(jobSessionControllerProvider.notifier).setJobId(job.id);
       ref.invalidate(clientHistoryProvider);
@@ -166,9 +182,23 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
                     JobAddressField(
                       value: _address,
                       errorText: _addressError,
-                      onChanged: (value) => setState(() {
-                        _address = value;
+                      onChanged: (address, district) => setState(() {
+                        _address = address;
                         _addressError = null;
+                        if (district != null) {
+                          _district = district;
+                          _districtError = null;
+                        }
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    DistrictField(
+                      value: _district,
+                      errorText: _districtError,
+                      label: 'Distrito del trabajo',
+                      onChanged: (value) => setState(() {
+                        _district = value;
+                        _districtError = null;
                       }),
                     ),
                     const SizedBox(height: 20),
@@ -177,7 +207,7 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
                     _OptionCard(
                       number: '1',
                       title: 'Contactar directo',
-                      description: 'Veremos únicamente técnicos de la especialidad elegida para que compares y contactes uno.',
+                      description: 'Veremos únicamente técnicos de la especialidad elegida que atienden tu distrito, para que compares y contactes uno.',
                       cta: 'Buscar técnicos ›',
                       onTap: _findTechnicians,
                     ),
@@ -185,7 +215,7 @@ class _ModeChooserScreenState extends ConsumerState<ModeChooserScreen> {
                     _OptionCard(
                       number: '2',
                       title: 'Licitación entre técnicos',
-                      description: 'Envía tu solicitud y recibe ofertas de varios técnicos verificados. Elige la mejor combinación de precio y calidad.',
+                      description: 'Envía tu solicitud a los técnicos verificados de ese oficio que atienden tu distrito, y elige la mejor combinación de precio y calidad.',
                       cta: _creating ? 'Enviando…' : 'Solicitar ofertas ›',
                       onTap: _startBidding,
                     ),

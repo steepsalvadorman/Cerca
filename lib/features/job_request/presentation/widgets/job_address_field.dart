@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../client/application/client_account_controller.dart';
 import '../../../client_account/presentation/widgets/address_picker_sheet.dart';
@@ -12,6 +13,8 @@ import '../../../client_account/presentation/widgets/address_picker_sheet.dart';
 /// nowhere to go otherwise.
 ///
 /// [value] is the address text sent to the backend as `address`.
+/// [onChanged] also reports the address's district when it has one, so
+/// the form can preselect it; `null` means "keep asking".
 class JobAddressField extends ConsumerWidget {
   const JobAddressField({
     super.key,
@@ -21,7 +24,7 @@ class JobAddressField extends ConsumerWidget {
   });
 
   final String? value;
-  final ValueChanged<String> onChanged;
+  final void Function(String address, String? district) onChanged;
   final String? errorText;
 
   Future<void> _addNew(BuildContext context, WidgetRef ref) async {
@@ -29,8 +32,8 @@ class JobAddressField extends ConsumerWidget {
     if (result == null) return;
     await ref
         .read(clientAccountControllerProvider.notifier)
-        .addAddress(label: result.label, detail: result.detail);
-    onChanged(result.detail);
+        .addAddress(label: result.label, detail: result.detail, district: result.district);
+    onChanged(result.detail, result.district);
   }
 
   @override
@@ -40,7 +43,9 @@ class JobAddressField extends ConsumerWidget {
 
     // Preselect the first saved address so the common case costs no tap.
     if (value == null && addresses.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => onChanged(addresses.first.detail));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => onChanged(addresses.first.detail, addresses.first.district),
+      );
     }
 
     return Column(
@@ -57,9 +62,12 @@ class JobAddressField extends ConsumerWidget {
           for (final address in addresses)
             _AddressOption(
               label: address.label,
-              detail: address.detail,
+              detail: [
+                address.detail,
+                ?CercaSeedData.districtLabel(address.district),
+              ].join(' · '),
               selected: value == address.detail,
-              onTap: () => onChanged(address.detail),
+              onTap: () => onChanged(address.detail, address.district),
             ),
         // A typed-in address that is not (yet) in the saved list.
         if (value != null && value!.isNotEmpty && !addresses.any((a) => a.detail == value))

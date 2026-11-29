@@ -118,6 +118,8 @@ async fn create_active_job(pool: &PgPool, client_id: Uuid, profile_id: i32) -> U
         title: Some("Fuga de agua".to_string()),
         address: Some("Av. Siempre Viva 123".to_string()),
         mobility_included: None,
+        category: None,
+        district: None,
     })
     .await
     .unwrap()
@@ -197,6 +199,8 @@ async fn the_chosen_technician_can_message_as_soon_as_they_are_picked(pool: PgPo
             title: Some("Fuga".to_string()),
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();

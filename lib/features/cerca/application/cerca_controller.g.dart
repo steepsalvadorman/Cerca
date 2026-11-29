@@ -71,7 +71,7 @@ final class CercaControllerProvider
   }
 }
 
-String _$cercaControllerHash() => r'241d51e56440a212eabdcf33299b519a4f66e5fe';
+String _$cercaControllerHash() => r'336588b635712e7ab809594b40ee038e6a0fc538';
 
 /// UI selections shared across screens: which technician the client is
 /// looking at, how offers are sorted, the rating being drafted, and the

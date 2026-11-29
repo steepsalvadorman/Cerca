@@ -11,6 +11,7 @@ _ClientAddress _$ClientAddressFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       label: json['label'] as String,
       detail: json['detail'] as String,
+      district: json['district'] as String?,
     );
 
 Map<String, dynamic> _$ClientAddressToJson(_ClientAddress instance) =>
@@ -18,4 +19,5 @@ Map<String, dynamic> _$ClientAddressToJson(_ClientAddress instance) =>
       'id': instance.id,
       'label': instance.label,
       'detail': instance.detail,
+      'district': instance.district,
     };

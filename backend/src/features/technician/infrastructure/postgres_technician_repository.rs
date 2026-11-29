@@ -15,13 +15,11 @@ struct TechnicianProfileRow {
     oficio: String,
     rating: f64,
     reviews: i32,
-    distance: String,
     price_label: String,
-    pin_top: f64,
-    pin_left: f64,
     coverage_km: i32,
     available_days: Vec<String>,
     categories: Vec<String>,
+    districts: Vec<String>,
     is_verified: bool,
 }
 
@@ -35,13 +33,11 @@ impl From<TechnicianProfileRow> for TechnicianProfile {
             oficio: row.oficio,
             rating: row.rating,
             reviews: row.reviews,
-            distance: row.distance,
             price_label: row.price_label,
-            pin_top: row.pin_top,
-            pin_left: row.pin_left,
             coverage_km: row.coverage_km,
             available_days: row.available_days,
             categories: row.categories,
+            districts: row.districts,
             is_verified: row.is_verified,
         }
     }
@@ -131,8 +127,8 @@ impl PostgresTechnicianRepository {
 impl TechnicianRepository for PostgresTechnicianRepository {
     async fn find_profile_by_user_id(&self, user_id: Uuid) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
-            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.distance, tp.price_label, \
-             tp.pin_top, tp.pin_left, tp.coverage_km, tp.available_days, tp.categories, tp.is_verified \
+            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.user_id = $1",
@@ -147,8 +143,8 @@ impl TechnicianRepository for PostgresTechnicianRepository {
 
     async fn find_profile_by_id(&self, id: i32) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
-            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.distance, tp.price_label, \
-             tp.pin_top, tp.pin_left, tp.coverage_km, tp.available_days, tp.categories, tp.is_verified \
+            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.id = $1",
@@ -163,27 +159,26 @@ impl TechnicianRepository for PostgresTechnicianRepository {
 
     async fn save_profile(&self, profile: &TechnicianProfile) -> Result<(), TechnicianError> {
         sqlx::query(
-            "INSERT INTO technician_profiles (user_id, oficio, rating, reviews, distance, price_label, pin_top, pin_left, coverage_km, available_days, categories, is_verified) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) \
+            "INSERT INTO technician_profiles (user_id, oficio, rating, reviews, price_label, coverage_km, available_days, categories, districts, is_verified) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
              ON CONFLICT (user_id) DO UPDATE SET \
                 oficio = EXCLUDED.oficio, \
                 price_label = EXCLUDED.price_label, \
                 coverage_km = EXCLUDED.coverage_km, \
                 available_days = EXCLUDED.available_days, \
                 categories = EXCLUDED.categories, \
+                districts = EXCLUDED.districts, \
                 is_verified = EXCLUDED.is_verified"
         )
         .bind(profile.user_id)
         .bind(&profile.oficio)
         .bind(profile.rating)
         .bind(profile.reviews)
-        .bind(&profile.distance)
         .bind(&profile.price_label)
-        .bind(profile.pin_top)
-        .bind(profile.pin_left)
         .bind(profile.coverage_km)
         .bind(&profile.available_days)
         .bind(&profile.categories)
+        .bind(&profile.districts)
         .bind(profile.is_verified)
         .execute(&self.pool)
         .await
@@ -192,16 +187,23 @@ impl TechnicianRepository for PostgresTechnicianRepository {
         Ok(())
     }
 
-    async fn list_profiles(&self, category: Option<&str>) -> Result<Vec<TechnicianProfile>, TechnicianError> {
+    async fn list_profiles(
+        &self,
+        category: Option<&str>,
+        district: Option<&str>,
+    ) -> Result<Vec<TechnicianProfile>, TechnicianError> {
         let rows = sqlx::query_as::<_, TechnicianProfileRow>(
-            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.distance, tp.price_label, \
-             tp.pin_top, tp.pin_left, tp.coverage_km, tp.available_days, tp.categories, tp.is_verified \
+            "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
-             WHERE tp.is_verified AND ($1 IS NULL OR $1 = ANY(tp.categories)) \
+             WHERE tp.is_verified \
+               AND ($1::text IS NULL OR $1 = ANY(tp.categories)) \
+               AND ($2::text IS NULL OR $2 = ANY(tp.districts)) \
              ORDER BY tp.rating DESC, tp.id LIMIT 200",
         )
         .bind(category)
+        .bind(district)
         .fetch_all(&self.pool)
         .await
         .map_err(|e| TechnicianError::Repository(e.to_string()))?;

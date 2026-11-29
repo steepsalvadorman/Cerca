@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::features::job::application::{JobAccess, TechnicianJobsOutput};
 use crate::features::job::domain::{JobOffer, JobRequest};
+use crate::shared::catalog::{DISTRICTS, TRADE_CATEGORIES};
 use crate::shared::{validation, AppError};
 
 /// A job as its client or its assigned technician sees it.
@@ -25,6 +26,8 @@ pub struct JobRequestResponse {
     pub rating: Option<i32>,
     pub title: Option<String>,
     pub address: Option<String>,
+    pub category: Option<String>,
+    pub district: Option<String>,
     pub comment: Option<String>,
     /// Populated only for a cancelled job. The client's history shows why
     /// a request went away, which a bare `status` cannot convey.
@@ -53,6 +56,8 @@ impl From<JobRequest> for JobRequestResponse {
             rating: j.rating,
             title: j.title,
             address: j.address,
+            category: j.category,
+            district: j.district,
             comment: j.comment,
             // `cancelled_by` is deliberately not exposed: it is always the
             // client who is reading this, and the technician never gets
@@ -85,6 +90,11 @@ pub struct OpenBidJobResponse {
     pub job_kind: String,
     pub status: String,
     pub title: Option<String>,
+    /// The trade and the district, but not the address: a technician
+    /// needs to know whether the job is theirs and roughly where, not
+    /// where the client lives until they are chosen (GAP-18).
+    pub category: Option<String>,
+    pub district: Option<String>,
     pub created_at: String,
 }
 
@@ -95,6 +105,8 @@ impl From<&JobRequest> for OpenBidJobResponse {
             job_kind: j.job_kind.clone(),
             status: j.status.as_str().to_string(),
             title: j.title.clone(),
+            category: j.category.clone(),
+            district: j.district.clone(),
             created_at: j.created_at.to_rfc3339(),
         }
     }
@@ -127,6 +139,8 @@ pub struct CreateJobRequest {
     pub job_kind: String, // "direct", "bidding", "project"
     pub title: Option<String>,
     pub address: Option<String>,
+    pub category: Option<String>,
+    pub district: Option<String>,
     pub mobility_included: Option<bool>,
 }
 
@@ -145,6 +159,24 @@ impl CreateJobRequest {
         validation::one_of("job_kind", &self.job_kind, &CREATE_JOB_KINDS)?;
         validation::optional_text("title", self.title.as_deref(), MAX_TITLE_CHARS)?;
         validation::optional_text("address", self.address.as_deref(), MAX_ADDRESS_CHARS)?;
+
+        // Every job that can still be created names its trade and its
+        // district: they are what the bidding feed and the provider list
+        // filter on (MVP-02/03). A project is refused by the use case
+        // anyway, with its own message, so it is not asked for either.
+        if self.job_kind != "project" {
+            let category = self.category.as_deref().unwrap_or("").trim();
+            if category.is_empty() {
+                return Err(AppError::Validation("elige la especialidad del trabajo".to_string()));
+            }
+            validation::one_of("category", category, &TRADE_CATEGORIES)?;
+
+            let district = self.district.as_deref().unwrap_or("").trim();
+            if district.is_empty() {
+                return Err(AppError::Validation("elige el distrito del trabajo".to_string()));
+            }
+            validation::one_of("district", district, &DISTRICTS)?;
+        }
         Ok(())
     }
 }

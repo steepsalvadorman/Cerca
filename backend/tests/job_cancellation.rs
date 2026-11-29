@@ -119,6 +119,8 @@ async fn create_bidding_job(pool: &PgPool, client_id: Uuid) -> Uuid {
             title: Some("Fuga de agua".to_string()),
             address: Some("Av. Siempre Viva 123".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap()
@@ -139,6 +141,8 @@ async fn create_direct_job(pool: &PgPool, client_id: Uuid, technician_profile_id
             title: Some("Fuga de agua".to_string()),
             address: Some("Av. Siempre Viva 123".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap()

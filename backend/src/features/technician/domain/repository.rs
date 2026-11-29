@@ -13,7 +13,13 @@ pub trait TechnicianRepository: Send + Sync {
     #[allow(dead_code)]
     async fn find_profile_by_id(&self, id: i32) -> Result<Option<TechnicianProfile>, TechnicianError>;
     async fn save_profile(&self, profile: &TechnicianProfile) -> Result<(), TechnicianError>;
-    async fn list_profiles(&self, category: Option<&str>) -> Result<Vec<TechnicianProfile>, TechnicianError>;
+    /// Verified technicians, optionally only those working in `category`
+    /// and covering `district`.
+    async fn list_profiles(
+        &self,
+        category: Option<&str>,
+        district: Option<&str>,
+    ) -> Result<Vec<TechnicianProfile>, TechnicianError>;
     async fn list_teams(&self) -> Result<Vec<TechTeam>, TechnicianError>;
     // Not called by any use case yet — reserved for an upcoming "team detail" endpoint.
     #[allow(dead_code)]

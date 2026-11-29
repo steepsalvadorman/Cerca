@@ -146,6 +146,8 @@ async fn create_bidding_job(pool: &PgPool, client_id: Uuid, title: &str, address
             title: Some(title.to_string()),
             address: Some(address.to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -168,6 +170,8 @@ async fn create_direct_job(pool: &PgPool, client_id: Uuid, technician_profile_id
             title: Some("Fuga de agua".to_string()),
             address: Some("Av. Siempre Viva 123".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -648,6 +652,8 @@ async fn an_unrelated_technician_cannot_read_a_direct_job(pool: PgPool) {
             title: Some("Fuga".to_string()),
             address: Some("Av. Siempre Viva 123".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();

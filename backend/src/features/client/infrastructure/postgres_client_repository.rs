@@ -12,6 +12,7 @@ struct ClientAddressRow {
     client_id: Uuid,
     label: String,
     detail: String,
+    district: Option<String>,
 }
 
 impl From<ClientAddressRow> for ClientAddress {
@@ -21,6 +22,7 @@ impl From<ClientAddressRow> for ClientAddress {
             client_id: row.client_id,
             label: row.label,
             detail: row.detail,
+            district: row.district,
         }
     }
 }
@@ -58,7 +60,7 @@ impl PostgresClientRepository {
 impl ClientRepository for PostgresClientRepository {
     async fn find_addresses(&self, client_id: Uuid) -> Result<Vec<ClientAddress>, ClientError> {
         let rows = sqlx::query_as::<_, ClientAddressRow>(
-            "SELECT id, client_id, label, detail FROM client_addresses WHERE client_id = $1",
+            "SELECT id, client_id, label, detail, district FROM client_addresses WHERE client_id = $1",
         )
         .bind(client_id)
         .fetch_all(&self.pool)
@@ -70,12 +72,13 @@ impl ClientRepository for PostgresClientRepository {
 
     async fn add_address(&self, address: &ClientAddress) -> Result<(), ClientError> {
         sqlx::query(
-            "INSERT INTO client_addresses (id, client_id, label, detail) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO client_addresses (id, client_id, label, detail, district) VALUES ($1, $2, $3, $4, $5)",
         )
         .bind(address.id)
         .bind(address.client_id)
         .bind(&address.label)
         .bind(&address.detail)
+        .bind(&address.district)
         .execute(&self.pool)
         .await
         .map_err(|e| ClientError::Repository(e.to_string()))?;

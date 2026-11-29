@@ -8,7 +8,13 @@ import '../data/job_repository.dart';
 part 'job_session_controller.g.dart';
 
 class ServiceRequestDraft {
-  const ServiceRequestDraft({this.categoryId, this.categoryLabel, this.description = '', this.address});
+  const ServiceRequestDraft({
+    this.categoryId,
+    this.categoryLabel,
+    this.description = '',
+    this.address,
+    this.district,
+  });
 
   final String? categoryId;
   final String? categoryLabel;
@@ -17,6 +23,10 @@ class ServiceRequestDraft {
   /// Where the job happens. Without it the technician has nowhere to go,
   /// so no job is created until one is chosen.
   final String? address;
+
+  /// District slug of the job. The backend requires it on every new job:
+  /// it is what the bidding feed and the provider list match on (MVP-02/03).
+  final String? district;
 
   bool get isComplete => categoryId != null && description.trim().isNotEmpty;
   String get title => '${categoryLabel ?? 'Servicio'}: ${description.trim()}';
@@ -39,20 +49,23 @@ class ServiceRequestDraftController extends Notifier<ServiceRequestDraft> {
     required String categoryLabel,
     required String description,
     String? address,
+    String? district,
   }) {
     state = ServiceRequestDraft(
       categoryId: categoryId,
       categoryLabel: categoryLabel,
       description: description.trim(),
       address: address ?? state.address,
+      district: district ?? state.district,
     );
   }
 
-  void setAddress(String address) => state = ServiceRequestDraft(
+  void setAddress(String address, {String? district}) => state = ServiceRequestDraft(
         categoryId: state.categoryId,
         categoryLabel: state.categoryLabel,
         description: state.description,
         address: address,
+        district: district ?? state.district,
       );
 
   void clear() => state = const ServiceRequestDraft();

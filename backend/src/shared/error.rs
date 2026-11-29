@@ -155,7 +155,8 @@ impl IntoResponse for AppError {
             // 403 rather than 400: the caller is a legitimate technician,
             // they simply have not finished verification. The client keys
             // its "completa tu verificación" screen on this.
-            AppError::Job(JobError::TechnicianNotVerified) => (StatusCode::FORBIDDEN, self.to_string()),
+            AppError::Job(JobError::TechnicianNotVerified)
+            | AppError::Job(JobError::OutsideTechnicianArea) => (StatusCode::FORBIDDEN, self.to_string()),
             AppError::Job(JobError::TechnicianUnavailable) => (StatusCode::CONFLICT, self.to_string()),
             AppError::Job(JobError::ProjectsUnavailable) => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::Job(JobError::InvalidStatusTransition)

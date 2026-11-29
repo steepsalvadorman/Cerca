@@ -24,6 +24,8 @@ _JobRequest _$JobRequestFromJson(Map<String, dynamic> json) => _JobRequest(
   rating: (json['rating'] as num?)?.toInt(),
   title: json['title'] as String?,
   address: json['address'] as String?,
+  category: json['category'] as String?,
+  district: json['district'] as String?,
   comment: json['comment'] as String?,
   createdAt: json['created_at'] as String,
 );
@@ -47,6 +49,8 @@ Map<String, dynamic> _$JobRequestToJson(_JobRequest instance) =>
       'rating': instance.rating,
       'title': instance.title,
       'address': instance.address,
+      'category': instance.category,
+      'district': instance.district,
       'comment': instance.comment,
       'created_at': instance.createdAt,
     };

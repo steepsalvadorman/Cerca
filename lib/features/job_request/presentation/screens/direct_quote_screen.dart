@@ -7,8 +7,10 @@ import '../../../../core/router/route_paths.dart';
 import '../../../../core/router/back_navigation.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../cerca/application/cerca_controller.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_header.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../cerca/presentation/widgets/district_picker.dart';
 import '../../../cerca/presentation/widgets/monogram_avatar.dart';
 import '../../../cerca/presentation/widgets/primary_action_button.dart';
 import '../../../cerca/presentation/widgets/verified_badge.dart';
@@ -29,8 +31,10 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
   bool _sending = false;
   final _descriptionController = TextEditingController();
   String? _address;
+  String? _district;
   String? _descriptionError;
   String? _addressError;
+  String? _districtError;
 
   @override
   void initState() {
@@ -38,6 +42,7 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
     final draft = ref.read(serviceRequestDraftProvider);
     _descriptionController.text = draft.description;
     _address = draft.address;
+    _district = draft.district;
   }
 
   @override
@@ -55,18 +60,28 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
     setState(() {
       _descriptionError = description.isEmpty ? 'Cuéntale a ${provider.name.split(' ').first} qué necesitas.' : null;
       _addressError = (_address == null || _address!.isEmpty) ? 'Indica dónde es el trabajo.' : null;
+      _districtError = _district == null ? 'Elige el distrito del trabajo.' : null;
     });
-    if (_descriptionError != null || _addressError != null) return;
+    if (_descriptionError != null || _addressError != null || _districtError != null) return;
+
+    final category = _categoryFor(provider);
+    if (category == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${provider.name.split(' ').first} aún no indicó su especialidad.')),
+      );
+      return;
+    }
 
     setState(() => _sending = true);
     try {
-      final draft = ref.read(serviceRequestDraftProvider);
-      final label = draft.categoryLabel ?? provider.oficio;
+      final label = _categoryLabel(category) ?? provider.oficio;
       final job = await ref.read(jobRepositoryProvider).createJob(
             technicianProfileId: provider.id,
             jobKind: 'direct',
             title: '$label: $description',
             address: _address,
+            category: category,
+            district: _district!,
           );
       ref.read(jobSessionControllerProvider.notifier).setJobId(job.id);
       ref.invalidate(clientHistoryProvider);
@@ -79,6 +94,23 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  /// The trade of a direct request: the one the client chose in the
+  /// request form when this technician works in it, otherwise the
+  /// technician's own first trade (Home lets a client open any profile
+  /// without going through the form).
+  String? _categoryFor(Technician provider) {
+    final chosen = ref.read(serviceRequestDraftProvider).categoryId;
+    if (chosen != null && provider.categories.contains(chosen)) return chosen;
+    return provider.categories.firstOrNull;
+  }
+
+  String? _categoryLabel(String id) {
+    for (final category in CercaSeedData.categories) {
+      if (category.id == id) return category.label;
+    }
+    return null;
   }
 
   @override
@@ -181,11 +213,34 @@ class _DirectQuoteScreenState extends ConsumerState<DirectQuoteScreen> {
                     JobAddressField(
                       value: _address,
                       errorText: _addressError,
-                      onChanged: (value) => setState(() {
-                        _address = value;
+                      onChanged: (address, district) => setState(() {
+                        _address = address;
                         _addressError = null;
+                        if (district != null) {
+                          _district = district;
+                          _districtError = null;
+                        }
                       }),
                     ),
+                    const SizedBox(height: 12),
+                    DistrictField(
+                      value: _district,
+                      errorText: _districtError,
+                      label: 'Distrito del trabajo',
+                      onChanged: (value) => setState(() {
+                        _district = value;
+                        _districtError = null;
+                      }),
+                    ),
+                    // Not a refusal: the client may know this technician
+                    // goes further than they listed. Just no surprise.
+                    if (_district != null && tech.districts.isNotEmpty && !tech.districts.contains(_district)) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '$firstName no indicó ${CercaSeedData.districtLabel(_district)} entre los distritos que atiende.',
+                        style: CercaText.sora(fontSize: 12, color: AppColors.cercaTextSecondary),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     Container(
                       width: double.infinity,

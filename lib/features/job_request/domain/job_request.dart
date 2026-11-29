@@ -30,6 +30,13 @@ abstract class JobRequest with _$JobRequest {
     int? rating,
     String? title,
     String? address,
+    /// Trade slug (`CercaSeedData.categories`). `null` on jobs created
+    /// before trades were stored on their own.
+    String? category,
+    /// District slug (`CercaSeedData.districts`). Also present in the
+    /// restricted view technicians get for open auctions: it says roughly
+    /// where the job is, without the address.
+    String? district,
     String? comment,
     required String createdAt,
   }) = _JobRequest;

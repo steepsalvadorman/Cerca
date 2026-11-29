@@ -70,6 +70,8 @@ async fn create_bidding_job(pool: &PgPool, client_id: Uuid) -> JobRequest {
             title: Some("Fuga de agua".to_string()),
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap()
@@ -221,6 +223,8 @@ async fn concurrent_advances_do_not_lose_a_transition(pool: PgPool) {
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();

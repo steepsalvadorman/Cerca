@@ -28,7 +28,12 @@ impl GetTechnicianJobsUseCase {
             .ok_or(JobError::Unauthorized)?; // Only registered technicians have a job inbox
 
         let assigned = self.job_repo.find_assigned_jobs(profile.id).await?;
-        let open_for_bid = self.job_repo.find_open_bidding_jobs(profile.id).await?;
+        // Only auctions in the technician's trades and districts: before
+        // MVP-03 every technician saw every auction in the country.
+        let open_for_bid = self
+            .job_repo
+            .find_open_bidding_jobs(profile.id, &profile.categories, &profile.districts)
+            .await?;
 
         Ok(TechnicianJobsOutput { assigned, open_for_bid })
     }

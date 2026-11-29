@@ -30,7 +30,14 @@ pub trait JobRepository: Send + Sync {
     async fn add_job_offer(&self, job_request_id: Uuid, technician_profile_id: i32, price: i32, eta: String) -> Result<(), JobError>;
     async fn find_client_history(&self, client_id: Uuid) -> Result<Vec<JobRequest>, JobError>;
     async fn find_assigned_jobs(&self, technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError>;
-    async fn find_open_bidding_jobs(&self, excluding_technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError>;
+    /// Open auctions the technician has not bid on yet, limited to their
+    /// trades and districts (see `JobRequest::is_for_area`).
+    async fn find_open_bidding_jobs(
+        &self,
+        technician_profile_id: i32,
+        categories: &[String],
+        districts: &[String],
+    ) -> Result<Vec<JobRequest>, JobError>;
     async fn record_job_payment(&self, payment: &JobPaymentRecord) -> Result<(), JobError>;
     async fn find_job_payment_by_idempotency_key(
         &self,

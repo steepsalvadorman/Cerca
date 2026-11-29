@@ -40,7 +40,7 @@ final class TechProfileControllerProvider
 }
 
 String _$techProfileControllerHash() =>
-    r'72cbdd47a254297f600c4b20c2d9dcb52f6f016e';
+    r'493e9dab81aeb3282e2cd62d1af17f74c3a98945';
 
 /// The signed-in technician's own profile (`GET/POST /technician/profile`).
 /// `null` means no profile has been saved yet.

@@ -10,6 +10,8 @@ abstract class ClientAddress with _$ClientAddress {
     required String id,
     required String label,
     required String detail,
+    /// District slug, or `null` for addresses saved before districts.
+    String? district,
   }) = _ClientAddress;
 
   factory ClientAddress.fromJson(Map<String, dynamic> json) => _$ClientAddressFromJson(json);

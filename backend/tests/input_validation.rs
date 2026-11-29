@@ -380,13 +380,16 @@ async fn an_invalid_technician_profile_is_refused(pool: PgPool) {
     let token = token_for(tech_id, Role::Technician);
 
     let cases = [
-        ("coverage_km negativo", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":-1,"available_days":["lun"],"categories":["gasfiteria"]}"#.to_string()),
-        ("coverage_km absurdo", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":2147483647,"available_days":["lun"],"categories":["gasfiteria"]}"#.to_string()),
-        ("oficio vacio", r#"{"oficio":"","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["gasfiteria"]}"#.to_string()),
-        ("categoria inventada", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["xyz"]}"#.to_string()),
-        ("dia invalido", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lunes"],"categories":["gasfiteria"]}"#.to_string()),
-        ("sin categorias", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":[]}"#.to_string()),
-        ("sin dias", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":[],"categories":["gasfiteria"]}"#.to_string()),
+        ("coverage_km negativo", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":-1,"available_days":["lun"],"categories":["gasfiteria"],"districts":["miraflores"]}"#.to_string()),
+        ("coverage_km absurdo", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":2147483647,"available_days":["lun"],"categories":["gasfiteria"],"districts":["miraflores"]}"#.to_string()),
+        ("oficio vacio", r#"{"oficio":"","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["gasfiteria"],"districts":["miraflores"]}"#.to_string()),
+        ("categoria inventada", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["xyz"],"districts":["miraflores"]}"#.to_string()),
+        ("dia invalido", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lunes"],"categories":["gasfiteria"],"districts":["miraflores"]}"#.to_string()),
+        ("sin categorias", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":[],"districts":["miraflores"]}"#.to_string()),
+        ("sin dias", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":[],"categories":["gasfiteria"],"districts":["miraflores"]}"#.to_string()),
+        ("sin distritos", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["gasfiteria"],"districts":[]}"#.to_string()),
+        ("sin campo distritos", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["gasfiteria"]}"#.to_string()),
+        ("distrito inventado", r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":5,"available_days":["lun"],"categories":["gasfiteria"],"districts":["Miraflores"]}"#.to_string()),
     ];
 
     for (what, body) in cases {
@@ -410,7 +413,7 @@ async fn a_valid_technician_profile_is_still_accepted(pool: PgPool) {
         "/technician/profile",
         Some(&token),
         Some(
-            r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":10,"available_days":["lun","mar"],"categories":["gasfiteria"]}"#
+            r#"{"oficio":"Gasfitero","price_label":"Desde S/ 60","coverage_km":10,"available_days":["lun","mar"],"categories":["gasfiteria"],"districts":["miraflores"]}"#
                 .to_string(),
         ),
     )
