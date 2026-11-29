@@ -36,6 +36,10 @@ pub struct AppConfig {
     /// Reverse proxies in front of the server that append to
     /// X-Forwarded-For (Fly.io: 1). 0 = trust no forwarded header.
     pub trusted_proxy_hops: usize,
+    /// The Firebase service account key, the whole JSON file, as one
+    /// variable (`FCM_SERVICE_ACCOUNT_JSON`). `None` until Firebase is set
+    /// up: push notifications are then skipped and everything else works.
+    pub fcm_service_account_json: Option<String>,
 }
 
 impl AppConfig {
@@ -77,6 +81,7 @@ impl AppConfig {
             trusted_proxy_hops: non_empty("TRUSTED_PROXY_HOPS")
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0),
+            fcm_service_account_json: non_empty("FCM_SERVICE_ACCOUNT_JSON"),
         }
     }
 

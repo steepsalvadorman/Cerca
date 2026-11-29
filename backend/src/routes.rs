@@ -12,6 +12,7 @@ use crate::features::technician::interfaces::http::technician_routes;
 use crate::features::client::interfaces::http::client_routes;
 use crate::features::credits::interfaces::http::credit_routes;
 use crate::features::job::interfaces::http::job_routes;
+use crate::features::notifications::interfaces::http::notification_routes;
 use crate::features::chat::interfaces::http::chat_routes;
 use crate::features::tracking::interfaces::http::tracking_routes;
 use crate::shared::rate_limit::{self, RateLimiter};
@@ -66,6 +67,7 @@ pub fn app_router(state: AppState, cors_allowed_origins: &[String]) -> Router {
         .merge(job_routes())
         .merge(chat_routes())
         .merge(tracking_routes())
+        .merge(notification_routes())
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer(cors_allowed_origins))
         // Reject an oversized body before any handler reads it. Layer

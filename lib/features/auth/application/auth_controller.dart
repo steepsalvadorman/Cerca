@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../notifications/application/push_controller.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/network_providers.dart';
@@ -112,7 +113,14 @@ class AuthController extends _$AuthController {
     }
   }
 
-  Future<void> logout() async {
+  /// [sessionExpired] is true when the backend already rejected the
+  /// token: the device can then not be unregistered through the API (see
+  /// `PushController.signOut`).
+  Future<void> logout({bool sessionExpired = false}) async {
+    // While the token still works: stop this phone receiving the
+    // account's notifications, or the next person to sign in on it would
+    // see them.
+    await ref.read(pushControllerProvider).signOut(canCallApi: !sessionExpired);
     // Google remembers the chosen account across sign-ins; without this
     // the next "Continuar con Google" would silently re-enter the very
     // account the person just left.
@@ -135,6 +143,6 @@ class AuthController extends _$AuthController {
   /// 401 at the same time, and only the first one should do the work.
   Future<void> forceLogout() async {
     if (state.value == null) return;
-    await logout();
+    await logout(sessionExpired: true);
   }
 }

@@ -17,6 +17,10 @@ use backend::features::job::infrastructure::{
     CulqiPaymentGateway, FakePaymentGateway, PostgresJobRepository, UnconfiguredPaymentGateway,
 };
 use backend::features::chat::infrastructure::PostgresChatRepository;
+use backend::features::notifications::domain::PushSender;
+use backend::features::notifications::infrastructure::{
+    FcmConfig, FcmPushSender, PostgresDeviceTokenRepository, UnconfiguredPushSender,
+};
 use backend::features::tracking::infrastructure::PostgresTrackingRepository;
 use backend::state::AppState;
 use backend::{db, routes};
@@ -118,6 +122,20 @@ async fn main() {
         Arc::new(GoogleIdentityVerifier::new(config.google_client_ids.clone()))
     };
 
+    // A key that is set but unusable stops the server: silently sending
+    // nothing would look exactly like "nobody has notifications on".
+    let push_sender: Arc<dyn PushSender> = match &config.fcm_service_account_json {
+        Some(raw) => {
+            let fcm = FcmConfig::from_json(raw).unwrap_or_else(|e| panic!("{e}"));
+            tracing::info!(project = %fcm.project_id, "push notifications go through FCM");
+            Arc::new(FcmPushSender::new(fcm).unwrap_or_else(|e| panic!("{e}")))
+        }
+        None => {
+            tracing::warn!("FCM_SERVICE_ACCOUNT_JSON is not set — push notifications are off");
+            Arc::new(UnconfiguredPushSender)
+        }
+    };
+
     let state = AppState {
         user_repository,
         password_hasher: Arc::new(Argon2PasswordHasher),
@@ -133,8 +151,10 @@ async fn main() {
             culqi_public_key: config.culqi_public_key.clone(),
         },
         chat_repository: Arc::new(PostgresChatRepository::new(pool.clone())),
-        tracking_repository: Arc::new(PostgresTrackingRepository::new(pool)),
+        tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
         object_storage,
+        device_token_repository: Arc::new(PostgresDeviceTokenRepository::new(pool)),
+        push_sender,
     };
 
     backend::shared::rate_limit::set_trusted_proxy_hops(config.trusted_proxy_hops);

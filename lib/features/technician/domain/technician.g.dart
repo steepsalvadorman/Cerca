@@ -24,6 +24,7 @@ _Technician _$TechnicianFromJson(Map<String, dynamic> json) => _Technician(
   districts:
       (json['districts'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
+  phone: json['phone'] as String?,
   isVerified: json['is_verified'] as bool,
 );
 
@@ -40,5 +41,6 @@ Map<String, dynamic> _$TechnicianToJson(_Technician instance) =>
       'available_days': instance.availableDays,
       'categories': instance.categories,
       'districts': instance.districts,
+      'phone': instance.phone,
       'is_verified': instance.isVerified,
     };

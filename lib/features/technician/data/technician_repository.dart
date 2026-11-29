@@ -68,6 +68,7 @@ class TechnicianRepository {
     required List<String> availableDays,
     required List<String> categories,
     required List<String> districts,
+    required String phone,
   }) async {
     try {
       await _dio.post('/technician/profile', data: {
@@ -77,6 +78,7 @@ class TechnicianRepository {
         'available_days': availableDays,
         'categories': categories,
         'districts': districts,
+        'phone': phone,
       });
     } on DioException catch (e) {
       throw apiExceptionOf(e);

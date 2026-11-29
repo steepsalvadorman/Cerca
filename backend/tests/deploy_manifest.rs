@@ -61,6 +61,10 @@ const CONFIG_VARS: &[ConfigVar] = &[
     ConfigVar { name: "CULQI_SECRET_KEY", optional: true, read_in: "src/config.rs" },
     ConfigVar { name: "CULQI_PUBLIC_KEY", optional: true, read_in: "src/config.rs" },
     ConfigVar { name: "TRUSTED_PROXY_HOPS", optional: true, read_in: "src/config.rs" },
+    // Required in practice, like GOOGLE_CLIENT_IDS: unset, the server runs
+    // but sends no push notifications at all (MVP-01), and nothing else
+    // would say so.
+    ConfigVar { name: "FCM_SERVICE_ACCOUNT_JSON", optional: false, read_in: "src/config.rs" },
 ];
 
 fn fly_manifest() -> String {

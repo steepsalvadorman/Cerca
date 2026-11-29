@@ -12,6 +12,8 @@ pub struct SaveTechnicianProfileInput {
     pub available_days: Vec<String>,
     pub categories: Vec<String>,
     pub districts: Vec<String>,
+    /// Already normalised by the HTTP layer (`+51` and nine digits).
+    pub phone: String,
 }
 
 pub struct SaveTechnicianProfileUseCase {
@@ -44,6 +46,7 @@ impl SaveTechnicianProfileUseCase {
                 p.available_days = input.available_days;
                 p.categories = input.categories;
                 p.districts = input.districts;
+                p.phone = Some(input.phone);
                 p
             }
             None => {
@@ -61,6 +64,7 @@ impl SaveTechnicianProfileUseCase {
                     available_days: input.available_days,
                     categories: input.categories,
                     districts: input.districts,
+                    phone: Some(input.phone),
                     is_verified: false,
                 }
             }

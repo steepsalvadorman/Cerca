@@ -18,7 +18,9 @@ mixin _$Technician {
  int get id; String get name; String get mono; String get oficio; double get rating; int get reviews; String get priceLabel; int get coverageKm; List<String> get availableDays; List<String> get categories;/// District slugs the technician covers (`CercaSeedData.districts`).
 /// Replaces the old `distance`/`pin_top`/`pin_left`, which were
 /// placeholders shown as if real (docs/qa/vacios-mvp.md, MVP-02).
- List<String> get districts; bool get isVerified;
+ List<String> get districts;/// `+51` and nine digits. Only in the technician's own profile
+/// (`GET /technician/profile`); `/providers` never carries it.
+ String? get phone; bool get isVerified;
 /// Create a copy of Technician
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,16 +33,16 @@ $TechnicianCopyWith<Technician> get copyWith => _$TechnicianCopyWithImpl<Technic
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Technician&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.mono, mono) || other.mono == mono)&&(identical(other.oficio, oficio) || other.oficio == oficio)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.reviews, reviews) || other.reviews == reviews)&&(identical(other.priceLabel, priceLabel) || other.priceLabel == priceLabel)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other.availableDays, availableDays)&&const DeepCollectionEquality().equals(other.categories, categories)&&const DeepCollectionEquality().equals(other.districts, districts)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Technician&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.mono, mono) || other.mono == mono)&&(identical(other.oficio, oficio) || other.oficio == oficio)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.reviews, reviews) || other.reviews == reviews)&&(identical(other.priceLabel, priceLabel) || other.priceLabel == priceLabel)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other.availableDays, availableDays)&&const DeepCollectionEquality().equals(other.categories, categories)&&const DeepCollectionEquality().equals(other.districts, districts)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,mono,oficio,rating,reviews,priceLabel,coverageKm,const DeepCollectionEquality().hash(availableDays),const DeepCollectionEquality().hash(categories),const DeepCollectionEquality().hash(districts),isVerified);
+int get hashCode => Object.hash(runtimeType,id,name,mono,oficio,rating,reviews,priceLabel,coverageKm,const DeepCollectionEquality().hash(availableDays),const DeepCollectionEquality().hash(categories),const DeepCollectionEquality().hash(districts),phone,isVerified);
 
 @override
 String toString() {
-  return 'Technician(id: $id, name: $name, mono: $mono, oficio: $oficio, rating: $rating, reviews: $reviews, priceLabel: $priceLabel, coverageKm: $coverageKm, availableDays: $availableDays, categories: $categories, districts: $districts, isVerified: $isVerified)';
+  return 'Technician(id: $id, name: $name, mono: $mono, oficio: $oficio, rating: $rating, reviews: $reviews, priceLabel: $priceLabel, coverageKm: $coverageKm, availableDays: $availableDays, categories: $categories, districts: $districts, phone: $phone, isVerified: $isVerified)';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $TechnicianCopyWith<$Res>  {
   factory $TechnicianCopyWith(Technician value, $Res Function(Technician) _then) = _$TechnicianCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String mono, String oficio, double rating, int reviews, String priceLabel, int coverageKm, List<String> availableDays, List<String> categories, List<String> districts, bool isVerified
+ int id, String name, String mono, String oficio, double rating, int reviews, String priceLabel, int coverageKm, List<String> availableDays, List<String> categories, List<String> districts, String? phone, bool isVerified
 });
 
 
@@ -68,7 +70,7 @@ class _$TechnicianCopyWithImpl<$Res>
 
 /// Create a copy of Technician
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? mono = null,Object? oficio = null,Object? rating = null,Object? reviews = null,Object? priceLabel = null,Object? coverageKm = null,Object? availableDays = null,Object? categories = null,Object? districts = null,Object? isVerified = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? mono = null,Object? oficio = null,Object? rating = null,Object? reviews = null,Object? priceLabel = null,Object? coverageKm = null,Object? availableDays = null,Object? categories = null,Object? districts = null,Object? phone = freezed,Object? isVerified = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -81,7 +83,8 @@ as String,coverageKm: null == coverageKm ? _self.coverageKm : coverageKm // igno
 as int,availableDays: null == availableDays ? _self.availableDays : availableDays // ignore: cast_nullable_to_non_nullable
 as List<String>,categories: null == categories ? _self.categories : categories // ignore: cast_nullable_to_non_nullable
 as List<String>,districts: null == districts ? _self.districts : districts // ignore: cast_nullable_to_non_nullable
-as List<String>,isVerified: null == isVerified ? _self.isVerified : isVerified // ignore: cast_nullable_to_non_nullable
+as List<String>,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,isVerified: null == isVerified ? _self.isVerified : isVerified // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -167,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  bool isVerified)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  String? phone,  bool isVerified)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Technician() when $default != null:
-return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.isVerified);case _:
+return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.phone,_that.isVerified);case _:
   return orElse();
 
 }
@@ -188,10 +191,10 @@ return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  bool isVerified)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  String? phone,  bool isVerified)  $default,) {final _that = this;
 switch (_that) {
 case _Technician():
-return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.isVerified);case _:
+return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.phone,_that.isVerified);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +211,10 @@ return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  bool isVerified)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String mono,  String oficio,  double rating,  int reviews,  String priceLabel,  int coverageKm,  List<String> availableDays,  List<String> categories,  List<String> districts,  String? phone,  bool isVerified)?  $default,) {final _that = this;
 switch (_that) {
 case _Technician() when $default != null:
-return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.isVerified);case _:
+return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.reviews,_that.priceLabel,_that.coverageKm,_that.availableDays,_that.categories,_that.districts,_that.phone,_that.isVerified);case _:
   return null;
 
 }
@@ -223,7 +226,7 @@ return $default(_that.id,_that.name,_that.mono,_that.oficio,_that.rating,_that.r
 @JsonSerializable()
 
 class _Technician implements Technician {
-  const _Technician({required this.id, required this.name, required this.mono, required this.oficio, required this.rating, required this.reviews, required this.priceLabel, required this.coverageKm, required final  List<String> availableDays, required final  List<String> categories, final  List<String> districts = const <String>[], required this.isVerified}): _availableDays = availableDays,_categories = categories,_districts = districts;
+  const _Technician({required this.id, required this.name, required this.mono, required this.oficio, required this.rating, required this.reviews, required this.priceLabel, required this.coverageKm, required final  List<String> availableDays, required final  List<String> categories, final  List<String> districts = const <String>[], this.phone, required this.isVerified}): _availableDays = availableDays,_categories = categories,_districts = districts;
   factory _Technician.fromJson(Map<String, dynamic> json) => _$TechnicianFromJson(json);
 
 @override final  int id;
@@ -261,6 +264,9 @@ class _Technician implements Technician {
   return EqualUnmodifiableListView(_districts);
 }
 
+/// `+51` and nine digits. Only in the technician's own profile
+/// (`GET /technician/profile`); `/providers` never carries it.
+@override final  String? phone;
 @override final  bool isVerified;
 
 /// Create a copy of Technician
@@ -276,16 +282,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Technician&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.mono, mono) || other.mono == mono)&&(identical(other.oficio, oficio) || other.oficio == oficio)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.reviews, reviews) || other.reviews == reviews)&&(identical(other.priceLabel, priceLabel) || other.priceLabel == priceLabel)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other._availableDays, _availableDays)&&const DeepCollectionEquality().equals(other._categories, _categories)&&const DeepCollectionEquality().equals(other._districts, _districts)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Technician&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.mono, mono) || other.mono == mono)&&(identical(other.oficio, oficio) || other.oficio == oficio)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.reviews, reviews) || other.reviews == reviews)&&(identical(other.priceLabel, priceLabel) || other.priceLabel == priceLabel)&&(identical(other.coverageKm, coverageKm) || other.coverageKm == coverageKm)&&const DeepCollectionEquality().equals(other._availableDays, _availableDays)&&const DeepCollectionEquality().equals(other._categories, _categories)&&const DeepCollectionEquality().equals(other._districts, _districts)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,mono,oficio,rating,reviews,priceLabel,coverageKm,const DeepCollectionEquality().hash(_availableDays),const DeepCollectionEquality().hash(_categories),const DeepCollectionEquality().hash(_districts),isVerified);
+int get hashCode => Object.hash(runtimeType,id,name,mono,oficio,rating,reviews,priceLabel,coverageKm,const DeepCollectionEquality().hash(_availableDays),const DeepCollectionEquality().hash(_categories),const DeepCollectionEquality().hash(_districts),phone,isVerified);
 
 @override
 String toString() {
-  return 'Technician(id: $id, name: $name, mono: $mono, oficio: $oficio, rating: $rating, reviews: $reviews, priceLabel: $priceLabel, coverageKm: $coverageKm, availableDays: $availableDays, categories: $categories, districts: $districts, isVerified: $isVerified)';
+  return 'Technician(id: $id, name: $name, mono: $mono, oficio: $oficio, rating: $rating, reviews: $reviews, priceLabel: $priceLabel, coverageKm: $coverageKm, availableDays: $availableDays, categories: $categories, districts: $districts, phone: $phone, isVerified: $isVerified)';
 }
 
 
@@ -296,7 +302,7 @@ abstract mixin class _$TechnicianCopyWith<$Res> implements $TechnicianCopyWith<$
   factory _$TechnicianCopyWith(_Technician value, $Res Function(_Technician) _then) = __$TechnicianCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String mono, String oficio, double rating, int reviews, String priceLabel, int coverageKm, List<String> availableDays, List<String> categories, List<String> districts, bool isVerified
+ int id, String name, String mono, String oficio, double rating, int reviews, String priceLabel, int coverageKm, List<String> availableDays, List<String> categories, List<String> districts, String? phone, bool isVerified
 });
 
 
@@ -313,7 +319,7 @@ class __$TechnicianCopyWithImpl<$Res>
 
 /// Create a copy of Technician
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? mono = null,Object? oficio = null,Object? rating = null,Object? reviews = null,Object? priceLabel = null,Object? coverageKm = null,Object? availableDays = null,Object? categories = null,Object? districts = null,Object? isVerified = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? mono = null,Object? oficio = null,Object? rating = null,Object? reviews = null,Object? priceLabel = null,Object? coverageKm = null,Object? availableDays = null,Object? categories = null,Object? districts = null,Object? phone = freezed,Object? isVerified = null,}) {
   return _then(_Technician(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -326,7 +332,8 @@ as String,coverageKm: null == coverageKm ? _self.coverageKm : coverageKm // igno
 as int,availableDays: null == availableDays ? _self._availableDays : availableDays // ignore: cast_nullable_to_non_nullable
 as List<String>,categories: null == categories ? _self._categories : categories // ignore: cast_nullable_to_non_nullable
 as List<String>,districts: null == districts ? _self._districts : districts // ignore: cast_nullable_to_non_nullable
-as List<String>,isVerified: null == isVerified ? _self.isVerified : isVerified // ignore: cast_nullable_to_non_nullable
+as List<String>,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,isVerified: null == isVerified ? _self.isVerified : isVerified // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

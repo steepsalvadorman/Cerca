@@ -20,7 +20,9 @@ mixin _$JobRequest {
  String? get category;/// District slug (`CercaSeedData.districts`). Also present in the
 /// restricted view technicians get for open auctions: it says roughly
 /// where the job is, without the address.
- String? get district; String? get comment; String get createdAt;
+ String? get district; String? get comment;/// The assigned technician's mobile. Only sent to the job's client,
+/// only while the job is active.
+ String? get technicianPhone; String get createdAt;
 /// Create a copy of JobRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -33,16 +35,16 @@ $JobRequestCopyWith<JobRequest> get copyWith => _$JobRequestCopyWithImpl<JobRequ
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JobRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.technicianProfileId, technicianProfileId) || other.technicianProfileId == technicianProfileId)&&(identical(other.techTeamId, techTeamId) || other.techTeamId == techTeamId)&&(identical(other.jobKind, jobKind) || other.jobKind == jobKind)&&(identical(other.status, status) || other.status == status)&&(identical(other.timelineStep, timelineStep) || other.timelineStep == timelineStep)&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.feeAmount, feeAmount) || other.feeAmount == feeAmount)&&(identical(other.feePaid, feePaid) || other.feePaid == feePaid)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentDone, paymentDone) || other.paymentDone == paymentDone)&&(identical(other.mobilityIncluded, mobilityIncluded) || other.mobilityIncluded == mobilityIncluded)&&(identical(other.agreedPrice, agreedPrice) || other.agreedPrice == agreedPrice)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.district, district) || other.district == district)&&(identical(other.comment, comment) || other.comment == comment)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JobRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.technicianProfileId, technicianProfileId) || other.technicianProfileId == technicianProfileId)&&(identical(other.techTeamId, techTeamId) || other.techTeamId == techTeamId)&&(identical(other.jobKind, jobKind) || other.jobKind == jobKind)&&(identical(other.status, status) || other.status == status)&&(identical(other.timelineStep, timelineStep) || other.timelineStep == timelineStep)&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.feeAmount, feeAmount) || other.feeAmount == feeAmount)&&(identical(other.feePaid, feePaid) || other.feePaid == feePaid)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentDone, paymentDone) || other.paymentDone == paymentDone)&&(identical(other.mobilityIncluded, mobilityIncluded) || other.mobilityIncluded == mobilityIncluded)&&(identical(other.agreedPrice, agreedPrice) || other.agreedPrice == agreedPrice)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.district, district) || other.district == district)&&(identical(other.comment, comment) || other.comment == comment)&&(identical(other.technicianPhone, technicianPhone) || other.technicianPhone == technicianPhone)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,clientId,technicianProfileId,techTeamId,jobKind,status,timelineStep,feeType,feeAmount,feePaid,paymentMethod,paymentDone,mobilityIncluded,agreedPrice,rating,title,address,category,district,comment,createdAt]);
+int get hashCode => Object.hashAll([runtimeType,id,clientId,technicianProfileId,techTeamId,jobKind,status,timelineStep,feeType,feeAmount,feePaid,paymentMethod,paymentDone,mobilityIncluded,agreedPrice,rating,title,address,category,district,comment,technicianPhone,createdAt]);
 
 @override
 String toString() {
-  return 'JobRequest(id: $id, clientId: $clientId, technicianProfileId: $technicianProfileId, techTeamId: $techTeamId, jobKind: $jobKind, status: $status, timelineStep: $timelineStep, feeType: $feeType, feeAmount: $feeAmount, feePaid: $feePaid, paymentMethod: $paymentMethod, paymentDone: $paymentDone, mobilityIncluded: $mobilityIncluded, agreedPrice: $agreedPrice, rating: $rating, title: $title, address: $address, category: $category, district: $district, comment: $comment, createdAt: $createdAt)';
+  return 'JobRequest(id: $id, clientId: $clientId, technicianProfileId: $technicianProfileId, techTeamId: $techTeamId, jobKind: $jobKind, status: $status, timelineStep: $timelineStep, feeType: $feeType, feeAmount: $feeAmount, feePaid: $feePaid, paymentMethod: $paymentMethod, paymentDone: $paymentDone, mobilityIncluded: $mobilityIncluded, agreedPrice: $agreedPrice, rating: $rating, title: $title, address: $address, category: $category, district: $district, comment: $comment, technicianPhone: $technicianPhone, createdAt: $createdAt)';
 }
 
 
@@ -53,7 +55,7 @@ abstract mixin class $JobRequestCopyWith<$Res>  {
   factory $JobRequestCopyWith(JobRequest value, $Res Function(JobRequest) _then) = _$JobRequestCopyWithImpl;
 @useResult
 $Res call({
- String id, String? clientId, int? technicianProfileId, int? techTeamId, String jobKind, String status, int timelineStep, String feeType, int feeAmount, bool feePaid, String? paymentMethod, bool paymentDone, bool mobilityIncluded, int? agreedPrice, int? rating, String? title, String? address, String? category, String? district, String? comment, String createdAt
+ String id, String? clientId, int? technicianProfileId, int? techTeamId, String jobKind, String status, int timelineStep, String feeType, int feeAmount, bool feePaid, String? paymentMethod, bool paymentDone, bool mobilityIncluded, int? agreedPrice, int? rating, String? title, String? address, String? category, String? district, String? comment, String? technicianPhone, String createdAt
 });
 
 
@@ -70,7 +72,7 @@ class _$JobRequestCopyWithImpl<$Res>
 
 /// Create a copy of JobRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientId = freezed,Object? technicianProfileId = freezed,Object? techTeamId = freezed,Object? jobKind = null,Object? status = null,Object? timelineStep = null,Object? feeType = null,Object? feeAmount = null,Object? feePaid = null,Object? paymentMethod = freezed,Object? paymentDone = null,Object? mobilityIncluded = null,Object? agreedPrice = freezed,Object? rating = freezed,Object? title = freezed,Object? address = freezed,Object? category = freezed,Object? district = freezed,Object? comment = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientId = freezed,Object? technicianProfileId = freezed,Object? techTeamId = freezed,Object? jobKind = null,Object? status = null,Object? timelineStep = null,Object? feeType = null,Object? feeAmount = null,Object? feePaid = null,Object? paymentMethod = freezed,Object? paymentDone = null,Object? mobilityIncluded = null,Object? agreedPrice = freezed,Object? rating = freezed,Object? title = freezed,Object? address = freezed,Object? category = freezed,Object? district = freezed,Object? comment = freezed,Object? technicianPhone = freezed,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientId: freezed == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
@@ -92,6 +94,7 @@ as String?,address: freezed == address ? _self.address : address // ignore: cast
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String?,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as String?,comment: freezed == comment ? _self.comment : comment // ignore: cast_nullable_to_non_nullable
+as String?,technicianPhone: freezed == technicianPhone ? _self.technicianPhone : technicianPhone // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -178,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String? technicianPhone,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JobRequest() when $default != null:
-return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.createdAt);case _:
+return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.technicianPhone,_that.createdAt);case _:
   return orElse();
 
 }
@@ -199,10 +202,10 @@ return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeam
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String? technicianPhone,  String createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _JobRequest():
-return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.createdAt);case _:
+return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.technicianPhone,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +222,10 @@ return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeam
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? clientId,  int? technicianProfileId,  int? techTeamId,  String jobKind,  String status,  int timelineStep,  String feeType,  int feeAmount,  bool feePaid,  String? paymentMethod,  bool paymentDone,  bool mobilityIncluded,  int? agreedPrice,  int? rating,  String? title,  String? address,  String? category,  String? district,  String? comment,  String? technicianPhone,  String createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _JobRequest() when $default != null:
-return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.createdAt);case _:
+return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeamId,_that.jobKind,_that.status,_that.timelineStep,_that.feeType,_that.feeAmount,_that.feePaid,_that.paymentMethod,_that.paymentDone,_that.mobilityIncluded,_that.agreedPrice,_that.rating,_that.title,_that.address,_that.category,_that.district,_that.comment,_that.technicianPhone,_that.createdAt);case _:
   return null;
 
 }
@@ -234,7 +237,7 @@ return $default(_that.id,_that.clientId,_that.technicianProfileId,_that.techTeam
 @JsonSerializable()
 
 class _JobRequest implements JobRequest {
-  const _JobRequest({required this.id, this.clientId, this.technicianProfileId, this.techTeamId, required this.jobKind, required this.status, this.timelineStep = 0, this.feeType = '', this.feeAmount = 0, this.feePaid = false, this.paymentMethod, this.paymentDone = false, this.mobilityIncluded = false, this.agreedPrice, this.rating, this.title, this.address, this.category, this.district, this.comment, required this.createdAt});
+  const _JobRequest({required this.id, this.clientId, this.technicianProfileId, this.techTeamId, required this.jobKind, required this.status, this.timelineStep = 0, this.feeType = '', this.feeAmount = 0, this.feePaid = false, this.paymentMethod, this.paymentDone = false, this.mobilityIncluded = false, this.agreedPrice, this.rating, this.title, this.address, this.category, this.district, this.comment, this.technicianPhone, required this.createdAt});
   factory _JobRequest.fromJson(Map<String, dynamic> json) => _$JobRequestFromJson(json);
 
 @override final  String id;
@@ -262,6 +265,9 @@ class _JobRequest implements JobRequest {
 /// where the job is, without the address.
 @override final  String? district;
 @override final  String? comment;
+/// The assigned technician's mobile. Only sent to the job's client,
+/// only while the job is active.
+@override final  String? technicianPhone;
 @override final  String createdAt;
 
 /// Create a copy of JobRequest
@@ -277,16 +283,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _JobRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.technicianProfileId, technicianProfileId) || other.technicianProfileId == technicianProfileId)&&(identical(other.techTeamId, techTeamId) || other.techTeamId == techTeamId)&&(identical(other.jobKind, jobKind) || other.jobKind == jobKind)&&(identical(other.status, status) || other.status == status)&&(identical(other.timelineStep, timelineStep) || other.timelineStep == timelineStep)&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.feeAmount, feeAmount) || other.feeAmount == feeAmount)&&(identical(other.feePaid, feePaid) || other.feePaid == feePaid)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentDone, paymentDone) || other.paymentDone == paymentDone)&&(identical(other.mobilityIncluded, mobilityIncluded) || other.mobilityIncluded == mobilityIncluded)&&(identical(other.agreedPrice, agreedPrice) || other.agreedPrice == agreedPrice)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.district, district) || other.district == district)&&(identical(other.comment, comment) || other.comment == comment)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _JobRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.technicianProfileId, technicianProfileId) || other.technicianProfileId == technicianProfileId)&&(identical(other.techTeamId, techTeamId) || other.techTeamId == techTeamId)&&(identical(other.jobKind, jobKind) || other.jobKind == jobKind)&&(identical(other.status, status) || other.status == status)&&(identical(other.timelineStep, timelineStep) || other.timelineStep == timelineStep)&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.feeAmount, feeAmount) || other.feeAmount == feeAmount)&&(identical(other.feePaid, feePaid) || other.feePaid == feePaid)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentDone, paymentDone) || other.paymentDone == paymentDone)&&(identical(other.mobilityIncluded, mobilityIncluded) || other.mobilityIncluded == mobilityIncluded)&&(identical(other.agreedPrice, agreedPrice) || other.agreedPrice == agreedPrice)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.district, district) || other.district == district)&&(identical(other.comment, comment) || other.comment == comment)&&(identical(other.technicianPhone, technicianPhone) || other.technicianPhone == technicianPhone)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,clientId,technicianProfileId,techTeamId,jobKind,status,timelineStep,feeType,feeAmount,feePaid,paymentMethod,paymentDone,mobilityIncluded,agreedPrice,rating,title,address,category,district,comment,createdAt]);
+int get hashCode => Object.hashAll([runtimeType,id,clientId,technicianProfileId,techTeamId,jobKind,status,timelineStep,feeType,feeAmount,feePaid,paymentMethod,paymentDone,mobilityIncluded,agreedPrice,rating,title,address,category,district,comment,technicianPhone,createdAt]);
 
 @override
 String toString() {
-  return 'JobRequest(id: $id, clientId: $clientId, technicianProfileId: $technicianProfileId, techTeamId: $techTeamId, jobKind: $jobKind, status: $status, timelineStep: $timelineStep, feeType: $feeType, feeAmount: $feeAmount, feePaid: $feePaid, paymentMethod: $paymentMethod, paymentDone: $paymentDone, mobilityIncluded: $mobilityIncluded, agreedPrice: $agreedPrice, rating: $rating, title: $title, address: $address, category: $category, district: $district, comment: $comment, createdAt: $createdAt)';
+  return 'JobRequest(id: $id, clientId: $clientId, technicianProfileId: $technicianProfileId, techTeamId: $techTeamId, jobKind: $jobKind, status: $status, timelineStep: $timelineStep, feeType: $feeType, feeAmount: $feeAmount, feePaid: $feePaid, paymentMethod: $paymentMethod, paymentDone: $paymentDone, mobilityIncluded: $mobilityIncluded, agreedPrice: $agreedPrice, rating: $rating, title: $title, address: $address, category: $category, district: $district, comment: $comment, technicianPhone: $technicianPhone, createdAt: $createdAt)';
 }
 
 
@@ -297,7 +303,7 @@ abstract mixin class _$JobRequestCopyWith<$Res> implements $JobRequestCopyWith<$
   factory _$JobRequestCopyWith(_JobRequest value, $Res Function(_JobRequest) _then) = __$JobRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? clientId, int? technicianProfileId, int? techTeamId, String jobKind, String status, int timelineStep, String feeType, int feeAmount, bool feePaid, String? paymentMethod, bool paymentDone, bool mobilityIncluded, int? agreedPrice, int? rating, String? title, String? address, String? category, String? district, String? comment, String createdAt
+ String id, String? clientId, int? technicianProfileId, int? techTeamId, String jobKind, String status, int timelineStep, String feeType, int feeAmount, bool feePaid, String? paymentMethod, bool paymentDone, bool mobilityIncluded, int? agreedPrice, int? rating, String? title, String? address, String? category, String? district, String? comment, String? technicianPhone, String createdAt
 });
 
 
@@ -314,7 +320,7 @@ class __$JobRequestCopyWithImpl<$Res>
 
 /// Create a copy of JobRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientId = freezed,Object? technicianProfileId = freezed,Object? techTeamId = freezed,Object? jobKind = null,Object? status = null,Object? timelineStep = null,Object? feeType = null,Object? feeAmount = null,Object? feePaid = null,Object? paymentMethod = freezed,Object? paymentDone = null,Object? mobilityIncluded = null,Object? agreedPrice = freezed,Object? rating = freezed,Object? title = freezed,Object? address = freezed,Object? category = freezed,Object? district = freezed,Object? comment = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientId = freezed,Object? technicianProfileId = freezed,Object? techTeamId = freezed,Object? jobKind = null,Object? status = null,Object? timelineStep = null,Object? feeType = null,Object? feeAmount = null,Object? feePaid = null,Object? paymentMethod = freezed,Object? paymentDone = null,Object? mobilityIncluded = null,Object? agreedPrice = freezed,Object? rating = freezed,Object? title = freezed,Object? address = freezed,Object? category = freezed,Object? district = freezed,Object? comment = freezed,Object? technicianPhone = freezed,Object? createdAt = null,}) {
   return _then(_JobRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientId: freezed == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
@@ -336,6 +342,7 @@ as String?,address: freezed == address ? _self.address : address // ignore: cast
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String?,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as String?,comment: freezed == comment ? _self.comment : comment // ignore: cast_nullable_to_non_nullable
+as String?,technicianPhone: freezed == technicianPhone ? _self.technicianPhone : technicianPhone // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String,
   ));

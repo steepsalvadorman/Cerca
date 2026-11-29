@@ -55,8 +55,12 @@ fn test_state(pool: PgPool) -> AppState {
         credit_repository: Arc::new(backend::features::credits::infrastructure::PostgresCreditRepository::new(pool.clone())),
         payments_public: backend::features::credits::application::PaymentsPublicConfig { mode: "fake".to_string(), culqi_public_key: None },
         chat_repository: Arc::new(PostgresChatRepository::new(pool.clone())),
-        tracking_repository: Arc::new(PostgresTrackingRepository::new(pool)),
+        tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
         object_storage: Arc::new(UnconfiguredObjectStorage),
+        device_token_repository: Arc::new(
+            backend::features::notifications::infrastructure::PostgresDeviceTokenRepository::new(pool),
+        ),
+        push_sender: Arc::new(backend::features::notifications::infrastructure::UnconfiguredPushSender),
     }
 }
 

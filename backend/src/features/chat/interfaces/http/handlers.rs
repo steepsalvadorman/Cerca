@@ -7,6 +7,8 @@ use crate::features::auth::interfaces::http::middleware::CurrentUser;
 use crate::features::chat::application::{
     GetConversationsUseCase, GetMessagesUseCase, SendMessageInput, SendMessageUseCase,
 };
+use crate::features::notifications::application::Notifier;
+use crate::features::notifications::domain::PushEvent;
 use crate::shared::AppError;
 use crate::state::AppState;
 
@@ -34,6 +36,14 @@ pub async fn send_message(
             text: body.text,
         })
         .await?;
+
+    // Without this a message is only seen if the other person happens to
+    // have this chat open (MVP-01).
+    Notifier::from_state(&state).notify(PushEvent::NewMessage {
+        job_id: job_request_id,
+        sender_id: current_user.user_id,
+        preview: message.text.clone(),
+    });
 
     Ok((StatusCode::CREATED, Json(ChatMessageResponse::from(message))))
 }

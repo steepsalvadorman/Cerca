@@ -39,6 +39,24 @@ impl From<TechnicianProfile> for TechnicianResponse {
     }
 }
 
+/// The signed-in technician's own profile: the public fields plus the
+/// private ones only they may see. A separate type so the provider list
+/// cannot start leaking the phone by someone adding it to
+/// [`TechnicianResponse`].
+#[derive(Serialize)]
+pub struct OwnTechnicianProfileResponse {
+    #[serde(flatten)]
+    pub profile: TechnicianResponse,
+    pub phone: Option<String>,
+}
+
+impl From<TechnicianProfile> for OwnTechnicianProfileResponse {
+    fn from(p: TechnicianProfile) -> Self {
+        let phone = p.phone.clone();
+        Self { profile: p.into(), phone }
+    }
+}
+
 #[derive(Serialize)]
 pub struct TechTeamResponse {
     pub id: i32,
@@ -98,6 +116,10 @@ pub struct SaveProfileRequest {
     /// deserialization error.
     #[serde(default)]
     pub districts: Vec<String>,
+    /// Required; `Option` only so a missing field is a 422 naming it
+    /// rather than a deserialization error.
+    #[serde(default)]
+    pub phone: Option<String>,
 }
 
 pub const MAX_OFICIO_CHARS: usize = 80;
@@ -110,6 +132,16 @@ pub const MAX_COVERAGE_KM: i32 = 500;
 pub const WEEK_DAYS: [&str; 7] = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
 
 impl SaveProfileRequest {
+    /// The phone, normalised. Separate from [`Self::validate`] because the
+    /// handler stores what this returns, not what was typed.
+    pub fn validated_phone(&self) -> Result<String, AppError> {
+        match self.phone.as_deref() {
+            None => Err(AppError::Validation("ingresa tu número de celular".to_string())),
+            Some(raw) if raw.trim().is_empty() => Err(AppError::Validation("ingresa tu número de celular".to_string())),
+            Some(raw) => validation::peruvian_mobile("phone", raw),
+        }
+    }
+
     pub fn validate(&self) -> Result<(), AppError> {
         validation::required_text("oficio", &self.oficio, MAX_OFICIO_CHARS)?;
         validation::required_text("price_label", &self.price_label, MAX_PRICE_LABEL_CHARS)?;

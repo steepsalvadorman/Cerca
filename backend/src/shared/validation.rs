@@ -106,9 +106,52 @@ pub fn list_of_known(
     Ok(())
 }
 
+/// A Peruvian mobile number, normalised to `+51` followed by its nine
+/// digits (decision 11 of docs/qa/vacios-mvp.md).
+///
+/// Accepts what people actually type: spaces, dashes, dots, brackets and
+/// an optional `+51` / `51` prefix. Peruvian mobiles have nine digits and
+/// start with 9; anything else (a landline, a foreign number, a typo) is
+/// refused, because WhatsApp and Yape both need a working mobile.
+pub fn peruvian_mobile(field: &'static str, raw: &str) -> Result<String, AppError> {
+    let invalid = || AppError::Validation(format!("{field} debe ser un celular peruano de 9 dígitos que empiece con 9"));
+    let compact: String = raw
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, ' ' | '-' | '.' | '(' | ')'))
+        .collect();
+    let digits = compact.strip_prefix('+').unwrap_or(&compact);
+    if !digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err(invalid());
+    }
+    let local = match digits.len() {
+        9 => digits,
+        11 if digits.starts_with("51") => &digits[2..],
+        _ => return Err(invalid()),
+    };
+    if !local.starts_with('9') {
+        return Err(invalid());
+    }
+    Ok(format!("+51{local}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn peruvian_mobile_normalises_what_people_type() {
+        for typed in ["987654321", "987 654 321", "987-654-321", "+51 987 654 321", "51987654321", "(+51) 987.654.321"] {
+            assert_eq!(peruvian_mobile("telefono", typed).unwrap(), "+51987654321", "{typed}");
+        }
+    }
+
+    #[test]
+    fn peruvian_mobile_refuses_landlines_foreign_numbers_and_typos() {
+        for typed in ["", "014445555", "87654321", "9876543210", "+56987654321", "98765432a", "+1 987 654 321"] {
+            assert!(peruvian_mobile("telefono", typed).is_err(), "{typed}");
+        }
+    }
 
     #[test]
     fn required_text_trims_and_accepts() {

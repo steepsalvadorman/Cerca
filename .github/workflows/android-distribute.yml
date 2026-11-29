@@ -67,6 +67,12 @@ jobs:
           # A backend URL is public configuration, not a credential. Prefer a
           # repository variable; keep the secret fallback for existing setups.
           API_BASE_URL: ${{ vars.API_BASE_URL || secrets.API_BASE_URL }}
+          # Firebase's client settings for push notifications (MVP-01).
+          # Public by design (they ship inside every APK), so variables.
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         # The API base URL is compile-time. Without it the APK keeps the
         # emulator default (http://10.0.2.2:8080) and cannot reach any
         # backend from a real device — testers got an app that only ever
@@ -81,6 +87,15 @@ jobs:
             ARGS="$ARGS --dart-define=API_BASE_URL=$API_BASE_URL"
           else
             echo "::warning::API_BASE_URL variable is not set — this APK will point at the emulator default and cannot reach a real backend."
+          fi
+          # All four or none: with some missing the app keeps push off.
+          if [ -n "$FIREBASE_API_KEY" ] && [ -n "$FIREBASE_APP_ID" ] && [ -n "$FIREBASE_MESSAGING_SENDER_ID" ] && [ -n "$FIREBASE_PROJECT_ID" ]; then
+            ARGS="$ARGS --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY"
+            ARGS="$ARGS --dart-define=FIREBASE_APP_ID=$FIREBASE_APP_ID"
+            ARGS="$ARGS --dart-define=FIREBASE_MESSAGING_SENDER_ID=$FIREBASE_MESSAGING_SENDER_ID"
+            ARGS="$ARGS --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
+          else
+            echo "::warning::FIREBASE_* variables are not all set — this APK will not receive push notifications."
           fi
           flutter build apk $ARGS
 

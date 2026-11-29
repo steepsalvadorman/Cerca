@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/router/route_paths.dart';
@@ -171,6 +172,35 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         ],
                       ),
                     ),
+                    // Only once the job is active does the backend send the
+                    // technician's mobile (decision 11). Labelled buttons:
+                    // as bare icons, WhatsApp and the in-app chat looked
+                    // the same.
+                    if (job?.technicianPhone case final phone?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _ContactButton(
+                                icon: Icons.call_outlined,
+                                label: 'Llamar',
+                                semanticLabel: 'Llamar a $providerName',
+                                uri: Uri(scheme: 'tel', path: phone),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _ContactButton(
+                                icon: Icons.chat_outlined,
+                                label: 'WhatsApp',
+                                semanticLabel: 'Escribir por WhatsApp a $providerName',
+                                uri: Uri.https('wa.me', '/${phone.replaceAll('+', '')}'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
@@ -281,6 +311,44 @@ class _SummaryRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Opens the dialer or WhatsApp. Says so when the phone has neither,
+/// instead of doing nothing.
+class _ContactButton extends StatelessWidget {
+  const _ContactButton({required this.icon, required this.label, required this.semanticLabel, required this.uri});
+
+  final IconData icon;
+  final String label;
+  final String semanticLabel;
+  final Uri uri;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.cercaPrimary,
+          side: const BorderSide(color: AppColors.cercaBorder),
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: Icon(icon, size: 19),
+        label: Text(label, style: CercaText.sora(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.cercaPrimary)),
+        onPressed: () async {
+          final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          if (!opened && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('No se pudo abrir. Revisa que tengas la app instalada.')),
+            );
+          }
+        },
+      ),
     );
   }
 }

@@ -22,6 +22,9 @@ abstract class Technician with _$Technician {
     /// Replaces the old `distance`/`pin_top`/`pin_left`, which were
     /// placeholders shown as if real (docs/qa/vacios-mvp.md, MVP-02).
     @Default(<String>[]) List<String> districts,
+    /// `+51` and nine digits. Only in the technician's own profile
+    /// (`GET /technician/profile`); `/providers` never carries it.
+    String? phone,
     required bool isVerified,
   }) = _Technician;
 

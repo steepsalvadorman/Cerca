@@ -5,13 +5,15 @@ use uuid::Uuid;
 
 use crate::features::auth::interfaces::http::middleware::{ClientUser, CurrentUser, TechnicianUser};
 use crate::features::job::application::{
-    RespondDirectJobUseCase,
+    JobAccess, RespondDirectJobUseCase,
     AdvanceProgressUseCase, CancelJobInput, CancelJobUseCase, ChooseOfferInput, ChooseOfferUseCase,
     CreateJobInput, CreateJobUseCase, GetClientHistoryUseCase, GetJobOffersUseCase,
     GetJobRequestUseCase, GetTechnicianJobsUseCase, PayFeeInput, PayFeeUseCase, RateJobInput,
     RateJobUseCase, SubmitOfferInput, SubmitOfferUseCase,
 };
-use crate::features::job::domain::JobError;
+use crate::features::job::domain::{JobError, JobStatus};
+use crate::features::notifications::application::Notifier;
+use crate::features::notifications::domain::PushEvent;
 use crate::shared::AppError;
 use crate::state::AppState;
 
@@ -44,6 +46,12 @@ pub async fn create_job(
         })
         .await?;
 
+    // A bidding job reaches technicians through their feed; a direct one
+    // names a single technician, who would otherwise never hear of it.
+    if job.job_kind == "direct" {
+        Notifier::from_state(&state).notify(PushEvent::DirectRequestReceived { job_id: job.id });
+    }
+
     // The creator is the owning client by construction.
     Ok((StatusCode::CREATED, Json(JobView::Full(Box::new(job.into())))))
 }
@@ -59,10 +67,26 @@ pub async fn get_job(
         .await?
         .ok_or(AppError::Job(JobError::JobNotFound))?;
 
+    let technician_phone = match (found.access, &found.job) {
+        (JobAccess::OwningClient, job) if job.status == JobStatus::Active => match job.technician_profile_id {
+            Some(profile_id) => state
+                .technician_repository
+                .find_profile_by_id(profile_id)
+                .await?
+                .and_then(|profile| profile.phone),
+            None => None,
+        },
+        _ => None,
+    };
+
     // The payload depends on *how* the caller is related to the job: a
     // technician who may bid on it gets the restricted view, never the
     // client's identity or address.
-    Ok(Json(JobView::for_access(found.job, found.access)))
+    let mut view = JobView::for_access(found.job, found.access);
+    if let JobView::Full(response) = &mut view {
+        response.technician_phone = technician_phone;
+    }
+    Ok(Json(view))
 }
 
 pub async fn pay_fee(
@@ -111,6 +135,7 @@ pub async fn accept_direct_job(
     RespondDirectJobUseCase::new(state.job_repository.clone(), state.technician_repository.clone())
         .accept(id, current_user.user_id)
         .await?;
+    Notifier::from_state(&state).notify(PushEvent::DirectRequestAnswered { job_id: id, accepted: true });
     Ok(StatusCode::OK)
 }
 
@@ -122,6 +147,7 @@ pub async fn decline_direct_job(
     RespondDirectJobUseCase::new(state.job_repository.clone(), state.technician_repository.clone())
         .decline(id, current_user.user_id)
         .await?;
+    Notifier::from_state(&state).notify(PushEvent::DirectRequestAnswered { job_id: id, accepted: false });
     Ok(StatusCode::OK)
 }
 
@@ -176,6 +202,7 @@ pub async fn submit_offer(
         })
         .await?;
 
+    Notifier::from_state(&state).notify(PushEvent::OfferReceived { job_id: id });
     Ok(StatusCode::CREATED)
 }
 
@@ -194,6 +221,9 @@ pub async fn choose_offer(
         })
         .await?;
 
+    // The winner has already been charged a credit; until now they only
+    // found out by opening the app.
+    Notifier::from_state(&state).notify(PushEvent::OfferChosen { job_id: id });
     Ok(StatusCode::OK)
 }
 
@@ -215,6 +245,7 @@ pub async fn cancel_job(
         })
         .await?;
 
+    Notifier::from_state(&state).notify(PushEvent::JobCancelled { job_id: id });
     Ok(StatusCode::OK)
 }
 

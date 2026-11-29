@@ -17,6 +17,9 @@ pub struct TechnicianProfile {
     /// technician has not said where they work, and matches no job.
     pub districts: Vec<String>,
     pub is_verified: bool,
+    /// `+51` and nine digits. Private: never in `/providers`, only shown
+    /// to the client of a job this technician is actively on.
+    pub phone: Option<String>,
 }
 
 impl TechnicianProfile {

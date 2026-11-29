@@ -48,6 +48,27 @@ Decisiones y límites de esta entrega:
   `distance`, `pin_top` y `pin_left` siguen en la tabla (con valor por defecto) hasta una migración de
   limpieza.
 
+### ✅ Semana 3 (aplicada y probada): notificaciones push y teléfono del técnico
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-01** | Nuevo módulo `notifications`: tabla `device_tokens` (migración `0021`), `POST/DELETE /me/devices` y un `Notifier` que envía por FCM (API HTTP v1, cuenta de servicio) en segundo plano, sin demorar la respuesta. Avisa al otro participante en los 6 eventos: solicitud directa recibida, aceptada o rechazada, oferta recibida, oferta elegida, mensaje nuevo y trabajo cancelado. Un token que FCM declara inválido se borra; máximo 5 dispositivos por cuenta; un token pasa a la última cuenta que inicia sesión en ese teléfono. En la app: registro al iniciar sesión, baja al cerrarla, aviso en primer plano y apertura de la pantalla correcta al tocar la notificación | `tests/push_notifications.rs` (17 pruebas) y `test/push_notifications_test.dart`, que comprueba que cada tipo que envía el backend abre una pantalla |
+| **Decisión 11** | El técnico debe dar su celular al guardar el perfil (se normaliza a `+51` y 9 dígitos). Nunca aparece en `/providers`; solo lo ve el cliente de un trabajo **activo**, con botones "Llamar" y "WhatsApp" en el seguimiento | Mismas pruebas |
+
+Suites: backend 196 → **221** pruebas, Flutter 35 → **41**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Decisiones y límites de esta entrega:
+
+- **Falta configurar Firebase** (ver `DEPLOYMENT_PENDING.md`, paso 4). Sin `FCM_SERVICE_ACCOUNT_JSON` el
+  backend no envía nada; sin las variables `FIREBASE_*` la app compila igual, pero con push apagado.
+- **Token clásico de FCM**, no el FID que propone firebase_messaging 17: los envíos a un FID de Android se
+  reportaron fallando con `404 UNREGISTERED` (flutterfire#19017), y el backend lee esa respuesta como "app
+  desinstalada".
+- **Técnicos ya registrados** deben volver a guardar su perfil con el celular.
+- **Cancelar una licitación** solo avisa al técnico asignado, no a todos los que ofertaron.
+- **Solo Android.** iOS necesitaría la llave APNs en Firebase.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
