@@ -60,6 +60,7 @@ they never touch your development data.
 | `CORS_ALLOWED_ORIGINS` | no | Comma-separated. Empty = no browser may call the API cross-origin, which is correct for a mobile-only client |
 | `S3_*` | no | Document uploads answer 503 until these are set; everything else works |
 | `GOOGLE_CLIENT_IDS` | no | Comma-separated OAuth client ids allowed in a Google ID token's `aud`. `/auth/google` answers 503 until set; everything else works |
+| `FCM_SERVICE_ACCOUNT_JSON` | no (required in production) | The whole Firebase service account key file (Firebase console → Project settings → Service accounts → Generate new private key). Unset means push notifications are off; set but invalid stops the server at startup |
 | `PAYMENTS_MODE` | no | `culqi` charges for real and needs `CULQI_SECRET_KEY` and `CULQI_PUBLIC_KEY`. `fake` simulates every charge (dev only: the server **refuses to boot** with it under `APP_ENV=production`). Unset means payments answer 503 |
 | `CULQI_SECRET_KEY`, `CULQI_PUBLIC_KEY` | with `culqi` | From the Culqi panel. Test keys (`sk_test_…`) are refused in production |
 | `TRUSTED_PROXY_HOPS` | no | Proxies in front of the server that append to `X-Forwarded-For`. Fly.io: `1`. `0` (default) trusts no forwarded header |
@@ -129,7 +130,8 @@ fly secrets set --app <app-name> --stage \
   S3_REGION='sa-east-1' \
   S3_ACCESS_KEY_ID='…' \
   S3_SECRET_ACCESS_KEY='…' \
-  S3_BUCKET='<bucket>'
+  S3_BUCKET='<bucket>' \
+  FCM_SERVICE_ACCOUNT_JSON="$(cat firebase-service-account.json)"
 
 fly deploy --app <app-name>
 fly scale count 1 --app <app-name>   # exactly one machine, see fly.toml

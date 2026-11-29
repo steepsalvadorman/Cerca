@@ -25,6 +25,7 @@ class TechProfileScreen extends ConsumerStatefulWidget {
 class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
   final _oficioController = TextEditingController();
   final _priceController = TextEditingController();
+  final _phoneController = TextEditingController();
   bool _prefilled = false;
   bool _saved = false;
 
@@ -32,6 +33,7 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
   void dispose() {
     _oficioController.dispose();
     _priceController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -39,12 +41,13 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
     final cercaState = ref.read(cercaControllerProvider);
     if (_oficioController.text.trim().isEmpty ||
         _priceController.text.trim().isEmpty ||
+        _phoneController.text.trim().isEmpty ||
         cercaState.techCategories.isEmpty ||
         cercaState.techDistricts.isEmpty ||
         cercaState.availableDays.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Completa oficio, tarifa, categorías, al menos un distrito y un día disponible.'),
+          content: Text('Completa oficio, tarifa, celular, categorías, al menos un distrito y un día disponible.'),
         ),
       );
       return;
@@ -56,6 +59,7 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
           availableDays: cercaState.availableDays.toList(),
           categories: cercaState.techCategories.toList(),
           districts: cercaState.techDistricts.toList(),
+          phone: _phoneController.text.trim(),
         );
     if (!mounted) return;
 
@@ -81,6 +85,7 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
       _prefilled = true;
       _oficioController.text = profile.oficio;
       _priceController.text = profile.priceLabel;
+      _phoneController.text = _localNumber(profile.phone);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         for (final c in profile.categories) {
           if (!state.techCategories.contains(c)) controller.toggleTechCategory(c);
@@ -162,6 +167,23 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
                       style: CercaText.sora(fontSize: 13.5),
                       decoration: InputDecoration(
                         hintText: 'Ej: Desde S/ 70',
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.cercaBorder)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.cercaBorder)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _FieldLabel('Celular'),
+                    TextField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: CercaText.sora(fontSize: 13.5),
+                      decoration: InputDecoration(
+                        hintText: 'Ej: 987 654 321',
+                        prefixText: '+51 ',
+                        helperText: 'Solo lo ve el cliente de un trabajo que estás atendiendo.',
                         filled: true,
                         fillColor: Colors.white,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -418,4 +440,13 @@ class _DistrictsSelector extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "+51987654321" → "987 654 321", for the field that already shows the
+/// "+51 " prefix. The backend normalises whatever is typed.
+String _localNumber(String? phone) {
+  if (phone == null) return '';
+  final local = phone.startsWith('+51') ? phone.substring(3) : phone;
+  if (local.length != 9) return local;
+  return '${local.substring(0, 3)} ${local.substring(3, 6)} ${local.substring(6)}';
 }

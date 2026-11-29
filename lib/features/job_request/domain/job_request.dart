@@ -38,6 +38,9 @@ abstract class JobRequest with _$JobRequest {
     /// where the job is, without the address.
     String? district,
     String? comment,
+    /// The assigned technician's mobile. Only sent to the job's client,
+    /// only while the job is active.
+    String? technicianPhone,
     required String createdAt,
   }) = _JobRequest;
 

@@ -21,6 +21,7 @@ struct TechnicianProfileRow {
     categories: Vec<String>,
     districts: Vec<String>,
     is_verified: bool,
+    phone: Option<String>,
 }
 
 impl From<TechnicianProfileRow> for TechnicianProfile {
@@ -39,6 +40,7 @@ impl From<TechnicianProfileRow> for TechnicianProfile {
             categories: row.categories,
             districts: row.districts,
             is_verified: row.is_verified,
+            phone: row.phone,
         }
     }
 }
@@ -128,7 +130,7 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     async fn find_profile_by_user_id(&self, user_id: Uuid) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.user_id = $1",
@@ -144,7 +146,7 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     async fn find_profile_by_id(&self, id: i32) -> Result<Option<TechnicianProfile>, TechnicianError> {
         let row = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.id = $1",
@@ -159,8 +161,8 @@ impl TechnicianRepository for PostgresTechnicianRepository {
 
     async fn save_profile(&self, profile: &TechnicianProfile) -> Result<(), TechnicianError> {
         sqlx::query(
-            "INSERT INTO technician_profiles (user_id, oficio, rating, reviews, price_label, coverage_km, available_days, categories, districts, is_verified) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
+            "INSERT INTO technician_profiles (user_id, oficio, rating, reviews, price_label, coverage_km, available_days, categories, districts, is_verified, phone) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
              ON CONFLICT (user_id) DO UPDATE SET \
                 oficio = EXCLUDED.oficio, \
                 price_label = EXCLUDED.price_label, \
@@ -168,6 +170,7 @@ impl TechnicianRepository for PostgresTechnicianRepository {
                 available_days = EXCLUDED.available_days, \
                 categories = EXCLUDED.categories, \
                 districts = EXCLUDED.districts, \
+                phone = EXCLUDED.phone, \
                 is_verified = EXCLUDED.is_verified"
         )
         .bind(profile.user_id)
@@ -180,6 +183,7 @@ impl TechnicianRepository for PostgresTechnicianRepository {
         .bind(&profile.categories)
         .bind(&profile.districts)
         .bind(profile.is_verified)
+        .bind(&profile.phone)
         .execute(&self.pool)
         .await
         .map_err(|e| TechnicianError::Repository(e.to_string()))?;
@@ -194,7 +198,7 @@ impl TechnicianRepository for PostgresTechnicianRepository {
     ) -> Result<Vec<TechnicianProfile>, TechnicianError> {
         let rows = sqlx::query_as::<_, TechnicianProfileRow>(
             "SELECT tp.id, tp.user_id, u.name, tp.oficio, tp.rating, tp.reviews, tp.price_label, \
-             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified \
+             tp.coverage_km, tp.available_days, tp.categories, tp.districts, tp.is_verified, tp.phone \
              FROM technician_profiles tp \
              JOIN users u ON tp.user_id = u.id \
              WHERE tp.is_verified \

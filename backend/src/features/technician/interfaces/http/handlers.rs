@@ -16,7 +16,7 @@ use crate::state::AppState;
 
 use super::dto::{
     DocResponse, DocumentUploadUrlRequest, DocumentUploadUrlResponse, ListProvidersResponse,
-    SaveProfileRequest, TechnicianResponse,
+    OwnTechnicianProfileResponse, SaveProfileRequest,
 };
 
 #[derive(Deserialize)]
@@ -49,14 +49,14 @@ pub async fn get_providers(
 pub async fn get_my_profile(
     State(state): State<AppState>,
     current_user: TechnicianUser,
-) -> Result<Json<TechnicianResponse>, AppError> {
+) -> Result<Json<OwnTechnicianProfileResponse>, AppError> {
     let profile = state
         .technician_repository
         .find_profile_by_user_id(current_user.user_id)
         .await?
         .ok_or(AppError::Technician(TechnicianError::TechnicianNotFound))?;
 
-    Ok(Json(TechnicianResponse::from(profile)))
+    Ok(Json(OwnTechnicianProfileResponse::from(profile)))
 }
 
 pub async fn save_profile(
@@ -65,6 +65,7 @@ pub async fn save_profile(
     Json(body): Json<SaveProfileRequest>,
 ) -> Result<StatusCode, AppError> {
     body.validate()?;
+    let phone = body.validated_phone()?;
 
     let use_case = SaveTechnicianProfileUseCase::new(
         state.technician_repository.clone(),
@@ -80,6 +81,7 @@ pub async fn save_profile(
             available_days: body.available_days,
             categories: body.categories,
             districts: body.districts,
+            phone,
         })
         .await?;
 

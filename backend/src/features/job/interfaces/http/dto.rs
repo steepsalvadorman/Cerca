@@ -33,6 +33,12 @@ pub struct JobRequestResponse {
     /// a request went away, which a bare `status` cannot convey.
     pub cancelled_at: Option<String>,
     pub cancellation_reason: Option<String>,
+    /// The assigned technician's mobile, for the client to call or write
+    /// on WhatsApp. Only set by `GET /jobs/{id}`, only for the job's
+    /// client and only while the job is active: before that there is no
+    /// agreement, and after it there is no reason to reach them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub technician_phone: Option<String>,
     pub created_at: String,
 }
 
@@ -64,6 +70,7 @@ impl From<JobRequest> for JobRequestResponse {
             // this view of the job.
             cancelled_at: j.cancelled_at.map(|at| at.to_rfc3339()),
             cancellation_reason: j.cancellation_reason,
+            technician_phone: None,
             created_at: j.created_at.to_rfc3339(),
         }
     }

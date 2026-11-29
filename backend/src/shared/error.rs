@@ -8,6 +8,7 @@ use crate::features::chat::domain::ChatError;
 use crate::features::client::domain::ClientError;
 use crate::features::credits::domain::CreditError;
 use crate::features::job::domain::JobError;
+use crate::features::notifications::domain::NotificationError;
 use crate::features::technician::domain::TechnicianError;
 use crate::features::tracking::domain::TrackingError;
 
@@ -26,6 +27,7 @@ pub enum AppError {
     Chat(ChatError),
     Tracking(TrackingError),
     Credit(CreditError),
+    Notification(NotificationError),
     /// A request that is well-formed JSON but whose *contents* are not
     /// acceptable: a blank title, an address longer than the column is
     /// meant to hold, a value outside a known set.
@@ -54,6 +56,12 @@ impl From<TechnicianError> for AppError {
 impl From<ClientError> for AppError {
     fn from(error: ClientError) -> Self {
         AppError::Client(error)
+    }
+}
+
+impl From<NotificationError> for AppError {
+    fn from(error: NotificationError) -> Self {
+        AppError::Notification(error)
     }
 }
 
@@ -217,6 +225,11 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal server error".to_string())
             }
 
+            AppError::Notification(NotificationError::Repository(_)) => {
+                tracing::error!(error = %self, "notifications internal error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error".to_string())
+            }
+
             // The message is the point here: it names the field and what
             // is wrong with it, so the app can show it next to the input.
             AppError::Validation(message) => {
@@ -238,6 +251,7 @@ impl std::fmt::Display for AppError {
             AppError::Chat(e) => write!(f, "{e}"),
             AppError::Tracking(e) => write!(f, "{e}"),
             AppError::Credit(e) => write!(f, "{e}"),
+            AppError::Notification(e) => write!(f, "{e}"),
             AppError::Validation(message) => write!(f, "{message}"),
         }
     }

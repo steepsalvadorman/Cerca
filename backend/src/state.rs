@@ -9,6 +9,7 @@ use crate::features::credits::application::PaymentsPublicConfig;
 use crate::features::credits::domain::CreditRepository;
 use crate::features::job::application::PaymentGateway;
 use crate::features::job::domain::JobRepository;
+use crate::features::notifications::domain::{DeviceTokenRepository, PushSender};
 use crate::features::chat::domain::ChatRepository;
 use crate::features::tracking::domain::TrackingRepository;
 
@@ -30,4 +31,7 @@ pub struct AppState {
     pub chat_repository: Arc<dyn ChatRepository>,
     pub tracking_repository: Arc<dyn TrackingRepository>,
     pub object_storage: Arc<dyn ObjectStorage>,
+    pub device_token_repository: Arc<dyn DeviceTokenRepository>,
+    /// `UnconfiguredPushSender` until `FCM_SERVICE_ACCOUNT_JSON` is set.
+    pub push_sender: Arc<dyn PushSender>,
 }
