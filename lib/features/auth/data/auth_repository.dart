@@ -16,6 +16,7 @@ class AuthRepository {
     required String password,
     required String name,
     required String role,
+    required bool acceptTerms,
   }) async {
     try {
       final response = await _dio.post('/auth/register', data: {
@@ -23,6 +24,7 @@ class AuthRepository {
         'password': password,
         'name': name,
         'role': role,
+        'accept_terms': acceptTerms,
       });
       final session = AuthSession.fromJson(response.data as Map<String, dynamic>);
       if (role == 'technician') {
@@ -47,11 +49,13 @@ class AuthRepository {
   /// only read when the account does not exist yet; without it the
   /// backend answers 422 (`ApiException.isRoleRequired`) so the app can
   /// ask which side of Cerca this person is on and call again.
-  Future<AuthSession> signInWithGoogle({required String idToken, String? role}) async {
+  /// [acceptTerms] only matters when this call creates the account.
+  Future<AuthSession> signInWithGoogle({required String idToken, String? role, bool acceptTerms = false}) async {
     try {
       final response = await _dio.post('/auth/google', data: {
         'id_token': idToken,
         'role': ?role,
+        'accept_terms': acceptTerms,
       });
       final session = AuthSession.fromJson(response.data as Map<String, dynamic>);
       // 201 means this call created the account, so a technician needs

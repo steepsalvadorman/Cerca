@@ -40,6 +40,20 @@ pub struct AppConfig {
     /// variable (`FCM_SERVICE_ACCOUNT_JSON`). `None` until Firebase is set
     /// up: push notifications are then skipped and everything else works.
     pub fcm_service_account_json: Option<String>,
+    /// Resend API key. With `email_from`, turns on password reset, email
+    /// verification and the copies of each complaint. Required in
+    /// production; in development the emails go to the log instead.
+    pub resend_api_key: Option<String>,
+    /// Sender, on a domain verified in Resend: `Cerca <no-responder@…>`.
+    pub email_from: Option<String>,
+    /// Where each new Libro de Reclamaciones sheet is copied for the team
+    /// to answer (the consumer gets their own copy too).
+    pub complaints_inbox: Option<String>,
+    /// Where "Reportar un problema" is copied. Falls back to
+    /// `complaints_inbox`.
+    pub reports_inbox: Option<String>,
+    /// The `?token=` of the Culqi webhook URL (`/webhooks/culqi`).
+    pub culqi_webhook_secret: Option<String>,
 }
 
 impl AppConfig {
@@ -82,6 +96,11 @@ impl AppConfig {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0),
             fcm_service_account_json: non_empty("FCM_SERVICE_ACCOUNT_JSON"),
+            resend_api_key: non_empty("RESEND_API_KEY"),
+            email_from: non_empty("EMAIL_FROM"),
+            complaints_inbox: non_empty("COMPLAINTS_INBOX"),
+            reports_inbox: non_empty("REPORTS_INBOX").or_else(|| non_empty("COMPLAINTS_INBOX")),
+            culqi_webhook_secret: non_empty("CULQI_WEBHOOK_SECRET"),
         }
     }
 

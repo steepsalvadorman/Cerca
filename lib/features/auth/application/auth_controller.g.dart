@@ -132,7 +132,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'd4a3a11743be3c7c9a7c015a50748dfe4043f9fb';
+String _$authControllerHash() => r'be3f48a8da126585297074877fa7f7a1add46286';
 
 /// Session state for the whole app: `null` means signed out. Restores
 /// the session from the stored JWT on first read (app startup), and

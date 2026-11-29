@@ -15,6 +15,7 @@ import '../../../job_request/application/active_job_controller.dart';
 import '../../../job_request/application/job_session_controller.dart';
 import '../../../job_request/application/technician_jobs_controller.dart';
 import '../../../job_request/domain/job_request.dart';
+import '../../../moderation/report_problem_sheet.dart';
 import '../../../tracking/application/tracking_controller.dart';
 import '../../application/tech_profile_controller.dart';
 
@@ -357,6 +358,8 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
                           ),
                         ),
                       ],
+                      const SizedBox(height: 4),
+                      ReportProblemButton(jobId: job.id, otherParty: 'el cliente'),
                     ],
                   ],
                 ),

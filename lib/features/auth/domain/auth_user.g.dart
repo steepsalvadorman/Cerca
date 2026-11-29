@@ -12,6 +12,8 @@ _AuthUser _$AuthUserFromJson(Map<String, dynamic> json) => _AuthUser(
   name: json['name'] as String,
   role: json['role'] as String,
   createdAt: DateTime.parse(json['created_at'] as String),
+  emailVerified: json['email_verified'] as bool?,
+  needsTerms: json['needs_terms'] as bool?,
 );
 
 Map<String, dynamic> _$AuthUserToJson(_AuthUser instance) => <String, dynamic>{
@@ -20,4 +22,6 @@ Map<String, dynamic> _$AuthUserToJson(_AuthUser instance) => <String, dynamic>{
   'name': instance.name,
   'role': instance.role,
   'created_at': instance.createdAt.toIso8601String(),
+  'email_verified': instance.emailVerified,
+  'needs_terms': instance.needsTerms,
 };

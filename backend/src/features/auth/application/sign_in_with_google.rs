@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::features::auth::domain::TERMS_VERSION;
 use crate::features::auth::domain::{
     AuthError, Email, IdentityProvider, Role, User, UserRepository,
 };
@@ -15,6 +16,9 @@ pub struct SignInWithGoogleInput {
     /// has not asked yet, and a brand-new account answers `RoleRequired`
     /// so the app can show the client/technician picker and retry.
     pub role: Option<String>,
+    /// Only consulted when this call would create the account: the person
+    /// must accept the terms first, as with a password sign-up.
+    pub accept_terms: bool,
 }
 
 pub struct GoogleSignIn {
@@ -76,6 +80,7 @@ impl SignInWithGoogleUseCase {
             .find_by_identity(IdentityProvider::Google, &identity.subject)
             .await?
         {
+            super::login_user::ensure_not_suspended(&*self.repository, &user).await?;
             return self.session_for(user, false);
         }
 
@@ -97,6 +102,9 @@ impl SignInWithGoogleUseCase {
         // 3. First time here — the role decides which half of the app
         //    they land in, and only the client can answer that.
         let role = Role::parse(input.role.as_deref().ok_or(AuthError::RoleRequired)?)?;
+        if !input.accept_terms {
+            return Err(AuthError::TermsRequired);
+        }
 
         let name = identity
             .name
@@ -111,6 +119,10 @@ impl SignInWithGoogleUseCase {
         self.repository
             .link_identity(IdentityProvider::Google, &identity.subject, user.id)
             .await?;
+        self.repository.record_terms_acceptance(user.id, TERMS_VERSION).await?;
+        // Google only hands out verified addresses (checked above), so this
+        // inbox is already proven.
+        self.repository.mark_email_verified(user.id).await?;
 
         self.session_for(user, true)
     }

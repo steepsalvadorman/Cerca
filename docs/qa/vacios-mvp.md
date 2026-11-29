@@ -95,6 +95,60 @@ Decisiones y límites de esta entrega:
 - **Una sola máquina.** Con dos o más, cada una correría el barrido; no daña datos (los UPDATE son
   condicionales), pero cada aviso llegaría duplicado.
 
+### ✅ Semana 5 (aplicada y probada): requisitos de tienda y legales
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **Eliminar cuenta** | `DELETE /me` con la palabra `ELIMINAR`, desde "Tu cuenta" en la app y explicado en la página pública `/eliminar-cuenta` (la URL que pide Google Play). Se rechaza con trabajos en curso. En una transacción: se borran nombre, correo, contraseña, celular, direcciones, métodos de pago, dispositivos, vínculo con Google, ubicaciones, la dirección de sus trabajos y el texto de sus mensajes; se cancelan sus solicitudes pendientes y sus ofertas abiertas; los documentos de identidad se borran también del bucket. Se conservan, sin datos personales, los trabajos, las calificaciones y el libro de créditos | `tests/account_and_legal.rs` |
+| **Sesiones** | El JWT ahora lleva `iat` y el middleware revisa la cuenta en cada request: una cuenta eliminada o con la contraseña cambiada ya no acepta tokens anteriores. Antes un token servía sus 7 días pasara lo que pasara (MVP-22, en parte) | Mismas pruebas |
+| **Recuperar contraseña** | "¿Olvidaste tu contraseña?": código de 6 dígitos por correo, 15 minutos, 5 intentos, solo vale el último y uno por minuto. Responde igual exista o no la cuenta. Cambiar la contraseña cierra las sesiones anteriores y da el correo por verificado | Mismas pruebas y `test/account_test.dart` |
+| **Verificar correo** (GAP-125) | Código por correo desde "Tu cuenta". `/me` informa `email_verified` | Mismas pruebas |
+| **Términos y privacidad** | Aceptarlos es obligatorio para registrarse (también con Google). Se guarda la versión y la fecha. Las cuentas anteriores ven una pantalla que pide aceptarlos antes de seguir. Páginas en `/legal/terminos` y `/legal/privacidad` | Mismas pruebas |
+| **Libro de Reclamaciones** | Formulario público en `/libro-de-reclamaciones` (con o sin cuenta) y `POST /complaints`. Cada hoja se guarda tal cual con número correlativo (`2026-000001`) y se envía copia al consumidor y a `COMPLAINTS_INBOX`, con el plazo de 15 días hábiles y la leyenda sobre INDECOPI | Mismas pruebas |
+
+Correo: Resend, detrás de un puerto (`backend/src/shared/email.rs`). Sin `RESEND_API_KEY` y `EMAIL_FROM`,
+en desarrollo los correos (con sus códigos) se escriben en el log, y en producción el servidor no arranca.
+
+Suites: backend 235 → **257** pruebas, Flutter 45 → **48**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Pendiente fuera del código:
+
+- **Textos legales.** Términos, privacidad, eliminación de cuenta y Libro de Reclamaciones están como
+  **borradores** con [RAZÓN SOCIAL], [RUC], [DIRECCIÓN], [CORREO] y [N.° DE REGISTRO] por completar, y deben
+  pasar por un abogado. La prueba `every_page_says_it_is_a_draft_until_reviewed` se borra junto con los
+  borradores. Si cambian los textos, se sube `TERMS_VERSION` y las cuentas vuelven a aceptarlos.
+- **Banco de datos ante la ANPD**: inscribirlo y poner el código en la política.
+- **Resend**: crear la cuenta, verificar el dominio y cargar `RESEND_API_KEY`, `EMAIL_FROM` y
+  `COMPLAINTS_INBOX` como secretos en Fly.io (los exige `fly.toml`).
+- **Respuesta a los reclamos**: hoy se reciben y se guardan; la respuesta (`response`, `responded_at`) se
+  registra a mano, no hay pantalla.
+
+### 🟡 Semana 6 (aplicada y probada en parte): conciliación de Culqi, reportes y suspensión
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-16** | `POST /webhooks/culqi` recibe los eventos de cargos. Culqi no firma sus webhooks, así que el cuerpo es solo una pista: el servidor vuelve a leer el cargo en Culqi con la llave secreta (`GET /v2/charges/{id}`) y acredita la compra solo si el cargo salió bien, está etiquetado con esa compra y coincide en monto y moneda. Un barrido cada 10 minutos busca las compras `pending` de entre 15 minutos y 30 días (`GET /v2/charges?amount=&email=`, comparando la etiqueta `purchase_id`). Ambos caminos acreditan una sola vez (`UPDATE … WHERE status = 'pending'`) y dejan constancia en `reconciled_by`. Nada se marca `failed` automáticamente: que Culqi no encuentre el cargo no prueba que no se cobró, así que esos casos los resuelve una persona con `admin purchases`, `purchase-paid` y `purchase-failed`. La URL lleva `?token=CULQI_WEBHOOK_SECRET` | `tests/reports_and_reconciliation.rs` (4 pruebas), más pruebas unitarias del adaptador, del webhook y de la regla de pago |
+| **MVP-13, reportes** | "Reportar un problema" en el seguimiento del cliente, en el detalle del trabajo del técnico y en el chat. Solo el cliente o el técnico asignado pueden reportar, siempre a la otra persona, y se admite un reporte abierto por persona y trabajo. Cada reporte se guarda en `reports` y se envía a `REPORTS_INBOX` (o a `COMPLAINTS_INBOX`). Los de seguridad llegan marcados `[URGENTE]`, y la app muestra el 105 | Mismas pruebas (2) y `test/report_problem_test.dart` |
+| **MVP-13 y MVP-22, suspensión** | `admin suspend <usuario> --reason`. La cuenta suspendida recibe 403 al iniciar sesión (con contraseña o con Google) y en cada request, con cualquier token, con `code: account_suspended`. La app cierra la sesión y lo explica en el login. Al suspender se cancelan las solicitudes pendientes de la persona, las directas que la nombran y sus ofertas abiertas. El técnico pierde la verificación, así que sale del directorio y no se le puede contratar, y no la recupera al levantar la suspensión. Los trabajos en curso no se tocan: el comando los lista para que una persona decida | Mismas pruebas (2) y `test/session_expiry_test.dart` |
+
+Además, los rechazos del middleware de autenticación ahora salen como `{"error": …}`, igual que el resto del
+API. Antes eran texto plano y la app mostraba un error genérico.
+
+Suites: backend 257 → **271** pruebas, Flutter 48 → **52**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Pendiente:
+
+- **MVP-07 (comprobantes SUNAT).** No se hizo. Falta decidir entre emitirlos con un OSE o PSE (Nubefact) o
+  a mano desde el portal de SUNAT con un reporte diario. En los dos casos hace falta pedir DNI o RUC al
+  comprar.
+- **Webhook en el panel de Culqi**: registrar `https://<app>.fly.dev/webhooks/culqi?token=…` y cargar
+  `CULQI_WEBHOOK_SECRET` en Fly.io. `fly.toml` ya lo exige, así que el despliegue automático se detiene sin él.
+- **Reembolsos y contracargos** de Culqi: siguen sin flujo.
+- **Respuesta al reportante**: hoy se le escribe a mano. `admin resolve` y `admin dismiss` solo registran la
+  decisión.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
@@ -465,7 +519,7 @@ Calculado para una persona. Cada bloque deja algo que se puede probar.
 | **3** | Push con FCM en los 6 eventos. Teléfono del técnico | MVP-01 |
 | **4** | Expiraciones, retiro del técnico, precio en el directo, insignia "Nuevo" | MVP-09, 11, 12, 14 |
 | **5** | Borrar cuenta, recuperar contraseña, términos, privacidad, Libro de Reclamaciones | MVP-06 |
-| **6** | Comprobantes (manual o Nubefact), webhook de Culqi, reportes y suspensión | MVP-07, 13, 16 |
+| **6** | Comprobantes (manual o Nubefact), webhook de Culqi, reportes y suspensión. ✅ 13 y 16; 07 pendiente | MVP-07, 13, 16 |
 | **→** | **Beta cerrada**: 10-20 técnicos verificados a mano y clientes invitados en 5-8 distritos | |
 | después | Invalidar la verificación al cambiar datos, confirmación del cliente, fotos en la solicitud, limpieza del modelo anterior | MVP-10, 15, 17, 18, 19, 22 |
 

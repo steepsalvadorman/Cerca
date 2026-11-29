@@ -28,6 +28,13 @@ pub enum AuthError {
     ProviderEmailUnverified,
     #[error("choose whether you are a client or a technician to finish signing up")]
     RoleRequired,
+    /// Creating an account requires accepting the terms and the privacy
+    /// policy (Ley 29733 asks for consent before processing the DNI,
+    /// criminal records and location this app handles).
+    #[error("debes aceptar los términos y la política de privacidad para crear tu cuenta")]
+    TermsRequired,
+    #[error("{}", super::session::SUSPENDED_MESSAGE)]
+    AccountSuspended,
     #[error("sign-in with Google is not available right now")]
     ProviderUnavailable,
     #[error("could not process the password")]

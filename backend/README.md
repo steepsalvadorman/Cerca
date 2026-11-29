@@ -61,6 +61,10 @@ they never touch your development data.
 | `S3_*` | no | Document uploads answer 503 until these are set; everything else works |
 | `GOOGLE_CLIENT_IDS` | no | Comma-separated OAuth client ids allowed in a Google ID token's `aud`. `/auth/google` answers 503 until set; everything else works |
 | `FCM_SERVICE_ACCOUNT_JSON` | no (required in production) | The whole Firebase service account key file (Firebase console → Project settings → Service accounts → Generate new private key). Unset means push notifications are off; set but invalid stops the server at startup |
+| `RESEND_API_KEY`, `EMAIL_FROM` | no (required in production) | Resend key and a sender on a verified domain. Password reset, email verification and complaint copies. Unset in development: emails are written to the log; in production the server refuses to start |
+| `COMPLAINTS_INBOX` | no (required in production) | Team inbox that receives every Libro de Reclamaciones sheet |
+| `REPORTS_INBOX` | no | Team inbox for "Reportar un problema". Falls back to `COMPLAINTS_INBOX` |
+| `CULQI_WEBHOOK_SECRET` | no (required in production) | The `?token=` of the webhook URL set in the Culqi panel (`https://<app>.fly.dev/webhooks/culqi?token=…`). The webhook reads every charge back from Culqi, so it is safe without it, but then anyone can make the server call Culqi |
 | `PAYMENTS_MODE` | no | `culqi` charges for real and needs `CULQI_SECRET_KEY` and `CULQI_PUBLIC_KEY`. `fake` simulates every charge (dev only: the server **refuses to boot** with it under `APP_ENV=production`). Unset means payments answer 503 |
 | `CULQI_SECRET_KEY`, `CULQI_PUBLIC_KEY` | with `culqi` | From the Culqi panel. Test keys (`sk_test_…`) are refused in production |
 | `TRUSTED_PROXY_HOPS` | no | Proxies in front of the server that append to `X-Forwarded-For`. Fly.io: `1`. `0` (default) trusts no forwarded header |
@@ -131,7 +135,11 @@ fly secrets set --app <app-name> --stage \
   S3_ACCESS_KEY_ID='…' \
   S3_SECRET_ACCESS_KEY='…' \
   S3_BUCKET='<bucket>' \
-  FCM_SERVICE_ACCOUNT_JSON="$(cat firebase-service-account.json)"
+  FCM_SERVICE_ACCOUNT_JSON="$(cat firebase-service-account.json)" \
+  RESEND_API_KEY='re_…' \
+  EMAIL_FROM='Cerca <no-responder@tu-dominio.pe>' \
+  COMPLAINTS_INBOX='reclamos@tu-dominio.pe' \
+  CULQI_WEBHOOK_SECRET="$(openssl rand -hex 24)"
 
 fly deploy --app <app-name>
 fly scale count 1 --app <app-name>   # exactly one machine, see fly.toml
@@ -178,7 +186,26 @@ fly logs --app <app-name>
 # Review a technician's documents in Supabase Storage, then:
 fly ssh console --app <app-name> -C "/app/verify_technician --list"
 fly ssh console --app <app-name> -C "/app/verify_technician --profile-id 12"
+
+# Reports and suspensions (MVP-13)
+fly ssh console --app <app-name> -C "/app/admin reports"
+fly ssh console --app <app-name> -C "/app/admin suspend <user-id|email> --reason 'Reporte #3: …'"
+fly ssh console --app <app-name> -C "/app/admin resolve 3 --note 'Suspendido'"
+fly ssh console --app <app-name> -C "/app/admin unsuspend <user-id|email>"
+
+# Credit purchases Culqi left pending (MVP-16). The webhook and a sweep
+# every 10 minutes settle most of them on their own; these are the rest.
+fly ssh console --app <app-name> -C "/app/admin purchases"
+fly ssh console --app <app-name> -C "/app/admin purchase-paid <purchase-id> --charge chr_live_…"
+fly ssh console --app <app-name> -C "/app/admin purchase-failed <purchase-id> --reason 'No se realizó el cobro'"
 ```
+
+**Culqi webhook.** In the Culqi panel → Eventos → Webhook, add
+`https://<app-name>.fly.dev/webhooks/culqi?token=<CULQI_WEBHOOK_SECRET>` for
+the charge events (`charge.creation.succeeded`). Culqi does not sign its
+webhooks, so the server treats each one as a hint: it reads the charge back
+from Culqi with the secret key and credits the purchase only if Culqi says
+the charge succeeded, for that purchase, amount and currency.
 
 ### Pointing the app at it
 

@@ -122,6 +122,21 @@ impl ObjectStorage for S3ObjectStorage {
         Ok(self.presign("GET", key))
     }
 
+    async fn delete_object(&self, key: &str) -> Result<(), TechnicianError> {
+        let url = self.presign("DELETE", key);
+        let response = self.http.delete(&url).send().await.map_err(|e| {
+            tracing::error!(error = %e, "could not reach the document bucket");
+            TechnicianError::StorageUnavailable
+        })?;
+        // S3 answers 204 whether or not the object existed; some providers
+        // answer 404 for a missing one, which is the outcome wanted anyway.
+        if response.status().is_success() || response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(());
+        }
+        tracing::error!(status = %response.status(), "the document bucket refused a DELETE");
+        Err(TechnicianError::StorageUnavailable)
+    }
+
     async fn head_object(&self, key: &str) -> Result<Option<ObjectMetadata>, TechnicianError> {
         let url = self.presign("HEAD", key);
 

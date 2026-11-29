@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::features::auth::domain::TERMS_VERSION;
 use crate::features::auth::domain::{AuthError, Email, PasswordHash, Role, User, UserRepository};
 
 use super::ports::{PasswordHasher, TokenService};
@@ -9,6 +10,8 @@ pub struct RegisterUserInput {
     pub password: String,
     pub name: String,
     pub role: String,
+    /// The person ticked "acepto los términos y la política de privacidad".
+    pub accept_terms: bool,
 }
 
 pub struct AuthenticatedUser {
@@ -35,6 +38,9 @@ impl RegisterUserUseCase {
     }
 
     pub async fn execute(&self, input: RegisterUserInput) -> Result<AuthenticatedUser, AuthError> {
+        if !input.accept_terms {
+            return Err(AuthError::TermsRequired);
+        }
         let email = Email::parse(&input.email)?;
         let role = Role::parse(&input.role)?;
 
@@ -54,6 +60,7 @@ impl RegisterUserUseCase {
         let user = User::register(email, input.name, role, PasswordHash::new(hash));
 
         self.repository.insert(&user).await?;
+        self.repository.record_terms_acceptance(user.id, TERMS_VERSION).await?;
 
         let token = self
             .tokens

@@ -10,6 +10,7 @@ import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_logo_mark.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../legal/legal_links.dart';
 import '../widgets/google_sign_in_button.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   String _role = 'client';
+  bool _acceptTerms = false;
 
   @override
   void dispose() {
@@ -44,12 +46,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
       return;
     }
+    if (!_acceptTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Para crear tu cuenta, acepta los términos y la política de privacidad.')),
+      );
+      return;
+    }
 
     await ref.read(authControllerProvider.notifier).register(
           email: email,
           password: password,
           name: name,
           role: _role,
+          acceptTerms: _acceptTerms,
         );
     if (!mounted) return;
 
@@ -114,7 +123,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       _RegisterField(controller: _emailController, hint: 'Correo electrónico', keyboardType: TextInputType.emailAddress),
                       const SizedBox(height: 10),
                       _RegisterField(controller: _passwordController, hint: 'Contraseña (mín. 8 caracteres)', obscureText: true),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
+                      TermsCheckbox(value: _acceptTerms, onChanged: (value) => setState(() => _acceptTerms = value)),
+                      const SizedBox(height: 10),
                       InkWell(
                         onTap: () => _doRegister(isLoading),
                         borderRadius: BorderRadius.circular(18),
@@ -153,7 +164,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      GoogleSignInButton(role: _role),
+                      GoogleSignInButton(role: _role, acceptTerms: _acceptTerms),
                       const SizedBox(height: 24),
                       InkWell(
                         onTap: () => context.goBack(RoutePaths.login),
@@ -262,6 +273,43 @@ class _RoleOption extends StatelessWidget {
           style: CercaText.sora(fontSize: 13.5, fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.cercaTextSecondary),
         ),
       ),
+    );
+  }
+}
+
+/// "Acepto los términos y la política de privacidad", with both texts one
+/// tap away. Required to create an account (Ley 29733; MVP-06).
+class TermsCheckbox extends StatelessWidget {
+  const TermsCheckbox({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = CercaText.sora(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.cercaPrimary)
+        .copyWith(decoration: TextDecoration.underline);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(value: value, onChanged: (checked) => onChanged(checked ?? false)),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Wrap(
+              children: [
+                Text('Acepto los ', style: CercaText.sora(fontSize: 12.5, color: AppColors.cercaTextSecondary)),
+                GestureDetector(onTap: () => LegalLinks.open(context, LegalLinks.terms), child: Text('términos', style: link)),
+                Text(' y la ', style: CercaText.sora(fontSize: 12.5, color: AppColors.cercaTextSecondary)),
+                GestureDetector(
+                  onTap: () => LegalLinks.open(context, LegalLinks.privacy),
+                  child: Text('política de privacidad', style: link),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

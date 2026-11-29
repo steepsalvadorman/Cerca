@@ -69,8 +69,15 @@ impl World {
             chat_repository: Arc::new(PostgresChatRepository::new(pool.clone())),
             tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
             object_storage: Arc::new(UnconfiguredObjectStorage),
-            device_token_repository: Arc::new(PostgresDeviceTokenRepository::new(pool)),
+            device_token_repository: Arc::new(PostgresDeviceTokenRepository::new(pool.clone())),
             push_sender: self.push.clone(),
+            account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
+            email_sender: Arc::new(backend::shared::email::UnconfiguredEmailSender),
+            report_repository: Arc::new(backend::features::moderation::PostgresReportRepository::new(pool.clone())),
+            complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool.clone())),
+            complaints_inbox: None,
+            reports_inbox: None,
+            culqi_webhook_secret: None,
         }
     }
 

@@ -17,6 +17,7 @@ import '../../../cerca/presentation/widgets/primary_action_button.dart';
 import '../../../job_request/application/active_job_controller.dart';
 import '../../../job_request/domain/job_request.dart';
 import '../../../job_request/presentation/agreed_price_label.dart';
+import '../../../moderation/report_problem_sheet.dart';
 import '../../../technician/application/providers_controller.dart';
 import '../../application/tracking_controller.dart';
 
@@ -229,6 +230,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         ],
                       ),
                     ),
+                    // MVP-13: once someone is assigned there is someone to
+                    // report, whatever the job's state.
+                    if (job != null && job.technicianProfileId != null) ...[
+                      const SizedBox(height: 8),
+                      ReportProblemButton(jobId: job.id, otherParty: 'el técnico'),
+                    ],
                   ],
                 ),
               ),

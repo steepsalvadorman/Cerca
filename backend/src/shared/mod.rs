@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod email;
 pub mod error;
 pub mod rate_limit;
 pub mod validation;

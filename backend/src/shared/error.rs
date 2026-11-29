@@ -3,11 +3,14 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
 
+use crate::features::account::domain::AccountError;
 use crate::features::auth::domain::AuthError;
 use crate::features::chat::domain::ChatError;
 use crate::features::client::domain::ClientError;
 use crate::features::credits::domain::CreditError;
 use crate::features::job::domain::JobError;
+use crate::features::legal::complaints::ComplaintError;
+use crate::features::moderation::ReportError;
 use crate::features::notifications::domain::NotificationError;
 use crate::features::technician::domain::TechnicianError;
 use crate::features::tracking::domain::TrackingError;
@@ -28,6 +31,9 @@ pub enum AppError {
     Tracking(TrackingError),
     Credit(CreditError),
     Notification(NotificationError),
+    Account(AccountError),
+    Complaint(ComplaintError),
+    Report(ReportError),
     /// A request that is well-formed JSON but whose *contents* are not
     /// acceptable: a blank title, an address longer than the column is
     /// meant to hold, a value outside a known set.
@@ -56,6 +62,24 @@ impl From<TechnicianError> for AppError {
 impl From<ClientError> for AppError {
     fn from(error: ClientError) -> Self {
         AppError::Client(error)
+    }
+}
+
+impl From<ComplaintError> for AppError {
+    fn from(error: ComplaintError) -> Self {
+        AppError::Complaint(error)
+    }
+}
+
+impl From<ReportError> for AppError {
+    fn from(error: ReportError) -> Self {
+        AppError::Report(error)
+    }
+}
+
+impl From<AccountError> for AppError {
+    fn from(error: AccountError) -> Self {
+        AppError::Account(error)
     }
 }
 
@@ -111,6 +135,8 @@ impl IntoResponse for AppError {
             // app asks whether this is a client or a technician and
             // sends the answer back. 422 is what the app keys on.
             AppError::Auth(AuthError::RoleRequired) => (StatusCode::UNPROCESSABLE_ENTITY, self.to_string()),
+            AppError::Auth(AuthError::AccountSuspended) => (StatusCode::FORBIDDEN, self.to_string()),
+            AppError::Auth(AuthError::TermsRequired) => (StatusCode::UNPROCESSABLE_ENTITY, self.to_string()),
             // Same shape as the storage case below: a deploy step is
             // missing, not a bad request.
             AppError::Auth(AuthError::ProviderUnavailable) => {
@@ -226,6 +252,30 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal server error".to_string())
             }
 
+            AppError::Account(AccountError::InvalidCode) => (StatusCode::BAD_REQUEST, self.to_string()),
+            AppError::Account(AccountError::ActiveJobs) => (StatusCode::CONFLICT, self.to_string()),
+            AppError::Account(AccountError::ConfirmationRequired) => (StatusCode::UNPROCESSABLE_ENTITY, self.to_string()),
+            AppError::Account(AccountError::EmailUnavailable) => {
+                tracing::error!("email is not configured — set RESEND_API_KEY and EMAIL_FROM");
+                (StatusCode::SERVICE_UNAVAILABLE, self.to_string())
+            }
+            AppError::Complaint(ComplaintError::Repository(_)) => {
+                tracing::error!(error = %self, "could not file a complaint sheet");
+                (StatusCode::INTERNAL_SERVER_ERROR, "no pudimos registrar tu reclamo, inténtalo de nuevo".to_string())
+            }
+            AppError::Report(ReportError::JobNotFound) => (StatusCode::NOT_FOUND, self.to_string()),
+            AppError::Report(ReportError::NobodyToReport) | AppError::Report(ReportError::AlreadyReported) => {
+                (StatusCode::CONFLICT, self.to_string())
+            }
+            AppError::Report(ReportError::Repository(_)) => {
+                tracing::error!(error = %self, "could not file a report");
+                (StatusCode::INTERNAL_SERVER_ERROR, "no pudimos enviar tu reporte, inténtalo de nuevo".to_string())
+            }
+            AppError::Account(AccountError::Repository(_)) => {
+                tracing::error!(error = %self, "account internal error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error".to_string())
+            }
+
             AppError::Notification(NotificationError::Repository(_)) => {
                 tracing::error!(error = %self, "notifications internal error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal server error".to_string())
@@ -238,7 +288,11 @@ impl IntoResponse for AppError {
             }
         };
 
-        (status, Json(json!({ "error": public_message }))).into_response()
+        let mut body = json!({ "error": public_message });
+        if matches!(self, AppError::Auth(AuthError::AccountSuspended)) {
+            body["code"] = json!(crate::features::auth::domain::SUSPENDED_CODE);
+        }
+        (status, Json(body)).into_response()
     }
 }
 
@@ -253,6 +307,9 @@ impl std::fmt::Display for AppError {
             AppError::Tracking(e) => write!(f, "{e}"),
             AppError::Credit(e) => write!(f, "{e}"),
             AppError::Notification(e) => write!(f, "{e}"),
+            AppError::Account(e) => write!(f, "{e}"),
+            AppError::Complaint(e) => write!(f, "{e}"),
+            AppError::Report(e) => write!(f, "{e}"),
             AppError::Validation(message) => write!(f, "{message}"),
         }
     }

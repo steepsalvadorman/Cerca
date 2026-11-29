@@ -4,7 +4,8 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::features::credits::domain::{
-    CreditError, CreditPurchase, CreditRepository, PurchaseStatus, Wallet, OPEN_AUCTION_TTL_DAYS, WELCOME_CREDITS,
+    CreditError, CreditPurchase, CreditRepository, PendingPurchase, PurchaseStatus, ReconciledBy, Wallet,
+    OPEN_AUCTION_TTL_DAYS, WELCOME_CREDITS,
 };
 
 /// Grants the welcome credits (once — a partial unique index makes the
@@ -203,5 +204,82 @@ impl CreditRepository for PostgresCreditRepository {
         .await
         .map_err(repo_err)?;
         Ok(())
+    }
+
+    async fn reconcile_purchase(
+        &self,
+        id: Uuid,
+        gateway_reference: &str,
+        reconciled_by: ReconciledBy,
+    ) -> Result<bool, CreditError> {
+        let mut tx = self.pool.begin().await.map_err(repo_err)?;
+
+        // Conditional on `pending`: the webhook and the sweep can both find
+        // the same charge, and only one of them may credit it.
+        let row: Option<(i32, i32)> = sqlx::query_as(
+            "UPDATE credit_purchases SET status = 'paid', gateway = 'culqi', gateway_reference = $2, \
+             simulated = FALSE, paid_at = now(), reconciled_by = $3 \
+             WHERE id = $1 AND status = 'pending' RETURNING technician_profile_id, credits",
+        )
+        .bind(id)
+        .bind(gateway_reference)
+        .bind(reconciled_by.as_str())
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(repo_err)?;
+
+        let Some((technician_profile_id, credits)) = row else {
+            return Ok(false);
+        };
+
+        sqlx::query(
+            "INSERT INTO credit_ledger (technician_profile_id, delta, reason, purchase_id) \
+             VALUES ($1, $2, 'purchase', $3) \
+             ON CONFLICT (purchase_id) WHERE reason = 'purchase' DO NOTHING",
+        )
+        .bind(technician_profile_id)
+        .bind(credits)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(repo_err)?;
+
+        tx.commit().await.map_err(repo_err)?;
+        Ok(true)
+    }
+
+    async fn stale_pending_purchases(
+        &self,
+        min_age: chrono::Duration,
+        max_age: chrono::Duration,
+        limit: i64,
+    ) -> Result<Vec<PendingPurchase>, CreditError> {
+        #[derive(sqlx::FromRow)]
+        struct Row {
+            #[sqlx(flatten)]
+            purchase: PurchaseRow,
+            email: Option<String>,
+        }
+        let now = Utc::now();
+        let rows = sqlx::query_as::<_, Row>(
+            "SELECT cp.id, cp.technician_profile_id, cp.pack_id, cp.credits, cp.amount_cents, cp.status, cp.gateway, \
+             cp.gateway_reference, cp.failure_message, cp.simulated, cp.created_at, \
+             CASE WHEN u.deleted_at IS NULL THEN u.email END AS email \
+             FROM credit_purchases cp \
+             JOIN technician_profiles tp ON tp.id = cp.technician_profile_id \
+             JOIN users u ON u.id = tp.user_id \
+             WHERE cp.status = 'pending' AND cp.created_at <= $1 AND cp.created_at > $2 \
+             ORDER BY cp.created_at LIMIT $3",
+        )
+        .bind(now - min_age)
+        .bind(now - max_age)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_err)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| PendingPurchase { purchase: row.purchase.into(), email: row.email })
+            .collect())
     }
 }

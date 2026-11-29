@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::errors::AuthError;
+use super::session::SessionStatus;
 use super::user::User;
 use super::value_objects::{Email, IdentityProvider};
 
@@ -39,4 +40,14 @@ pub trait UserRepository: Send + Sync {
     /// Comparing hashes — rather than emails — also leaves an account
     /// whose password was since changed alone.
     async fn count_with_password_hash(&self, hash: &str) -> Result<i64, AuthError>;
+
+    /// Records that the person accepted `version` of the terms, now.
+    async fn record_terms_acceptance(&self, user_id: Uuid, version: &str) -> Result<(), AuthError>;
+
+    /// Records that the person proved they read this account's inbox.
+    async fn mark_email_verified(&self, user_id: Uuid) -> Result<(), AuthError>;
+
+    /// Read on every authenticated request. `None` when the user row is
+    /// gone altogether.
+    async fn session_status(&self, user_id: Uuid) -> Result<Option<SessionStatus>, AuthError>;
 }

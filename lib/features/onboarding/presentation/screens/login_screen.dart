@@ -26,6 +26,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Why the last session ended, when it was not the person's doing: a
+    // suspended account lands here and is told so (MVP-13).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notice = ref.read(sessionNoticeProvider.notifier).take();
+      if (notice != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(notice), duration: const Duration(seconds: 10)),
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -239,7 +255,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         ),
                                         onSubmitted: (_) => _doLogin(isLoading),
                                       ),
-                                      const SizedBox(height: 16),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: () => context.push(RoutePaths.forgotPassword),
+                                          child: const Text('¿Olvidaste tu contraseña?'),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
                                       InkWell(
                                         onTap: () => _doLogin(isLoading),
                                         borderRadius: BorderRadius.circular(18),

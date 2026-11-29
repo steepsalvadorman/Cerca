@@ -30,6 +30,7 @@ pub async fn register(
             password: body.password,
             name: body.name,
             role: body.role,
+            accept_terms: body.accept_terms,
         })
         .await?;
 
@@ -66,7 +67,7 @@ pub async fn google_sign_in(
     );
 
     let result = use_case
-        .execute(SignInWithGoogleInput { id_token: body.id_token, role: body.role })
+        .execute(SignInWithGoogleInput { id_token: body.id_token, role: body.role, accept_terms: body.accept_terms })
         .await?;
 
     let status = if result.created { StatusCode::CREATED } else { StatusCode::OK };
@@ -79,5 +80,23 @@ pub async fn me(
 ) -> Result<Json<UserResponse>, AppError> {
     let use_case = GetCurrentUserUseCase::new(state.user_repository.clone());
     let user = use_case.execute(current_user.user_id).await?;
-    Ok(Json(UserResponse::from(&user)))
+    let mut response = UserResponse::from(&user);
+    if let Some(status) = state.user_repository.session_status(current_user.user_id).await? {
+        response.email_verified = Some(status.email_verified);
+        response.needs_terms = Some(status.needs_terms());
+    }
+    Ok(Json(response))
+}
+
+/// Accepts the current terms, for an account created before they existed
+/// or before they last changed (`/me` reports `needs_terms`).
+pub async fn accept_terms(
+    State(state): State<AppState>,
+    current_user: CurrentUser,
+) -> Result<StatusCode, AppError> {
+    state
+        .user_repository
+        .record_terms_acceptance(current_user.user_id, crate::features::auth::domain::TERMS_VERSION)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }

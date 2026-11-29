@@ -19,6 +19,9 @@ COPY --from=builder /app/target/release/backend ./backend
 # `fly ssh console -C "/app/verify_technician --list"` (DATABASE_URL is
 # already in the machine's environment as a secret).
 COPY --from=builder /app/target/release/verify_technician ./verify_technician
+# Reports, suspensions and the credit purchases Culqi left pending:
+# `fly ssh console -C "/app/admin reports"`.
+COPY --from=builder /app/target/release/admin ./admin
 COPY --from=builder /app/migrations ./migrations
 
 EXPOSE 8080

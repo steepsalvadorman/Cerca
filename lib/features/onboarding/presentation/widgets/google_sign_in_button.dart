@@ -8,6 +8,7 @@ import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../screens/register_screen.dart' show TermsCheckbox;
 import 'social_provider_button.dart';
 
 /// "Continuar con Google", shared by the login and register screens.
@@ -17,9 +18,13 @@ import 'social_provider_button.dart';
 /// passes nothing; if that turns out to be a brand-new account the
 /// backend says so, and the sheet below asks before trying again.
 class GoogleSignInButton extends ConsumerWidget {
-  const GoogleSignInButton({super.key, this.role});
+  const GoogleSignInButton({super.key, this.role, this.acceptTerms = false});
 
   final String? role;
+
+  /// The register screen's terms checkbox. Only consulted with a [role]:
+  /// that is the path that creates an account.
+  final bool acceptTerms;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,9 +39,15 @@ class GoogleSignInButton extends ConsumerWidget {
 
   Future<void> _signIn(BuildContext context, WidgetRef ref) async {
     if (ref.read(authControllerProvider).isLoading) return;
+    if (role != null && !acceptTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Para crear tu cuenta, acepta los términos y la política de privacidad.')),
+      );
+      return;
+    }
 
     final controller = ref.read(authControllerProvider.notifier);
-    await controller.signInWithGoogle(role: role);
+    await controller.signInWithGoogle(role: role, acceptTerms: acceptTerms);
     if (!context.mounted) return;
 
     var result = ref.read(authControllerProvider);
@@ -52,7 +63,8 @@ class GoogleSignInButton extends ConsumerWidget {
       final chosen = await _askForRole(context);
       if (chosen == null || !context.mounted) return;
 
-      await controller.signInWithGoogle(role: chosen);
+      // The sheet only lets a role through with the terms accepted.
+      await controller.signInWithGoogle(role: chosen, acceptTerms: true);
       if (!context.mounted) return;
       result = ref.read(authControllerProvider);
       isNewAccount = true;
@@ -75,6 +87,7 @@ class GoogleSignInButton extends ConsumerWidget {
   }
 
   Future<String?> _askForRole(BuildContext context) {
+    var accepted = false;
     return showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
@@ -82,7 +95,7 @@ class GoogleSignInButton extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: StatefulBuilder(builder: (sheetContext, setSheetState) => Padding(
           padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -100,20 +113,22 @@ class GoogleSignInButton extends ConsumerWidget {
                 style: CercaText.sora(fontSize: 14, color: AppColors.cercaTextSecondary),
               ),
               const SizedBox(height: 18),
+              TermsCheckbox(value: accepted, onChanged: (value) => setSheetState(() => accepted = value)),
+              const SizedBox(height: 8),
               _RoleChoice(
                 label: 'Soy Cliente',
                 description: 'Busco técnicos cerca de mí',
-                onTap: () => Navigator.of(sheetContext).pop('client'),
+                onTap: accepted ? () => Navigator.of(sheetContext).pop('client') : null,
               ),
               const SizedBox(height: 10),
               _RoleChoice(
                 label: 'Soy Técnico',
                 description: 'Ofrezco mis servicios',
-                onTap: () => Navigator.of(sheetContext).pop('technician'),
+                onTap: accepted ? () => Navigator.of(sheetContext).pop('technician') : null,
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -124,29 +139,33 @@ class _RoleChoice extends StatelessWidget {
 
   final String label;
   final String description;
-  final VoidCallback onTap;
+  /// `null` until the terms are accepted: the choice is shown, but greyed.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.cercaBorder),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: CercaText.sora(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(
-              description,
-              style: CercaText.sora(fontSize: 13.5, color: AppColors.cercaTextSecondary),
-            ),
-          ],
+    return Opacity(
+      opacity: onTap == null ? 0.45 : 1,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.cercaBorder),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: CercaText.sora(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text(
+                description,
+                style: CercaText.sora(fontSize: 13.5, color: AppColors.cercaTextSecondary),
+              ),
+            ],
+          ),
         ),
       ),
     );

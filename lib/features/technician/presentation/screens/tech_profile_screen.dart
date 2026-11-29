@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../account/presentation/account_settings_section.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/application/cerca_controller.dart';
 import '../../../cerca/application/cerca_seed_data.dart';
@@ -288,6 +289,8 @@ class _TechProfileScreenState extends ConsumerState<TechProfileScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 20),
+                    const AccountSettingsSection(),
                     const SizedBox(height: 10),
                     Center(
                       child: InkWell(

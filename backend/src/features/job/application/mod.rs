@@ -24,7 +24,7 @@ pub use get_technician_jobs::{GetTechnicianJobsUseCase, TechnicianJobsOutput};
 pub use pay_fee::{PayFeeInput, PayFeeResult, PayFeeUseCase};
 pub use rate_job::{RateJobInput, RateJobUseCase};
 pub use respond_direct_job::RespondDirectJobUseCase;
-pub use ports::{PaymentCapture, PaymentError, PaymentGateway, TokenCharge};
+pub use ports::{ChargeFound, ChargeLookup, PaymentCapture, PaymentError, PaymentGateway, TokenCharge};
 pub use submit_offer::{SubmitOfferInput, SubmitOfferUseCase};
 pub use withdraw_job::{WithdrawJobInput, WithdrawJobUseCase};
 
