@@ -316,6 +316,9 @@ async fn cancelling_reaches_the_technician_who_was_on_it(pool: PgPool) {
     let (technician, profile_id) = world.technician(None).await;
     world.register_device((technician, Role::Technician), "tech-phone").await;
     let job = world.direct_job(client, profile_id).await;
+    // Sends run in the background, so two events fired back to back may
+    // arrive in either order. Wait for the first before causing the next.
+    world.received("tech-phone", 1).await;
 
     let (status, _) = world
         .call(Some((client, Role::Client)), "POST", &format!("/jobs/{job}/cancel"), Some("{}".to_string()))
