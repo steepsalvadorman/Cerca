@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::errors::JobError;
+use super::expiry::ExpirySweep;
 use super::job_offer::JobOffer;
 use super::job_payment::JobPaymentRecord;
 use super::job_request::JobRequest;
@@ -32,6 +33,20 @@ pub trait JobRepository: Send + Sync {
     async fn find_assigned_jobs(&self, technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError>;
     /// Open auctions the technician has not bid on yet, limited to their
     /// trades and districts (see `JobRequest::is_for_area`).
+    /// Saves a withdrawal (MVP-09): the job as `JobRequest::withdraw` left
+    /// it, the record of who left and why, and, for an auction, the
+    /// leaver's offer removed so the client cannot pick it again. Nothing
+    /// is refunded.
+    async fn withdraw_job(&self, job: &JobRequest, technician_profile_id: i32, reason: &str) -> Result<(), JobError>;
+
+    /// Whether this technician withdrew from this job before.
+    async fn has_withdrawn(&self, job_request_id: Uuid, technician_profile_id: i32) -> Result<bool, JobError>;
+
+    /// One pass of the expiry rules (MVP-11) as of `now`: ends what has
+    /// lapsed and flags active jobs about to. Idempotent: a job is ended
+    /// or warned once.
+    async fn expire_jobs(&self, now: chrono::DateTime<chrono::Utc>) -> Result<ExpirySweep, JobError>;
+
     async fn find_open_bidding_jobs(
         &self,
         technician_profile_id: i32,

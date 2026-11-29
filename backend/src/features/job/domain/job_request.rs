@@ -48,6 +48,15 @@ fn fee_amount_for(_fee_type: &str) -> i32 {
     0
 }
 
+/// What became of a job its technician withdrew from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WithdrawalOutcome {
+    /// An auction, back to waiting for the client to choose an offer.
+    Reopened,
+    /// A direct hire, ended.
+    Cancelled,
+}
+
 #[derive(Debug, Clone)]
 pub struct JobRequest {
     pub id: Uuid,
@@ -68,6 +77,10 @@ pub struct JobRequest {
     pub payment_done: bool,
     pub mobility_included: bool,
     pub agreed_price: Option<i32>,
+    /// When the technician expects to arrive, in their words ("hoy 4 pm").
+    /// Set with the price: from the chosen offer, or by the technician when
+    /// accepting a direct hire (MVP-12).
+    pub agreed_eta: Option<String>,
     pub rating: Option<i32>,
     pub title: Option<String>,
     pub address: Option<String>,
@@ -128,6 +141,7 @@ impl JobRequest {
             payment_done: false,
             mobility_included,
             agreed_price: None,
+            agreed_eta: None,
             rating: None,
             title,
             address,
@@ -216,6 +230,42 @@ impl JobRequest {
             return Err(JobError::Unauthorized);
         }
         self.cancel(by, Some("Rechazado por el técnico".to_string()))
+    }
+
+    /// Records what the technician will charge and when they expect to
+    /// arrive. Both kinds of job get it: an auction from the chosen offer,
+    /// a direct hire from the technician when accepting (MVP-12). Before
+    /// this a direct job had no price at all, and the client only learned
+    /// it in the chat, if ever.
+    pub fn agree_terms(&mut self, price: i32, eta: String) {
+        self.agreed_price = Some(price);
+        self.agreed_eta = Some(eta);
+    }
+
+    /// The assigned technician leaves a job they accepted (MVP-09).
+    ///
+    /// An auction goes back to the client with its remaining offers, so
+    /// they can pick someone else instead of starting over. A direct hire
+    /// was addressed to this technician alone, so it ends. Either way the
+    /// credit they paid stays spent: leaving must cost something, or
+    /// accepting and walking away would be free.
+    pub fn withdraw(&mut self, technician_profile_id: i32, by: Uuid, reason: &str) -> Result<WithdrawalOutcome, JobError> {
+        if self.status != JobStatus::Active {
+            return Err(JobError::InvalidStatusTransition);
+        }
+        if self.technician_profile_id != Some(technician_profile_id) {
+            return Err(JobError::Unauthorized);
+        }
+        if self.job_kind == "bidding" {
+            self.status = JobStatus::Pending;
+            self.technician_profile_id = None;
+            self.agreed_price = None;
+            self.agreed_eta = None;
+            self.timeline_step = 0;
+            return Ok(WithdrawalOutcome::Reopened);
+        }
+        self.cancel(by, Some(format!("El técnico se retiró: {reason}")))?;
+        Ok(WithdrawalOutcome::Cancelled)
     }
 
     /// Whether a client cancelling now owes the technician their credit

@@ -237,7 +237,7 @@ async fn a_technician_who_lost_verification_cannot_accept_but_can_decline(pool: 
     let second = create_job_use_case(&pool).execute(direct_job(client_id, profile_id)).await.unwrap();
     set_verified(&pool, profile_id, false).await;
 
-    let accepted = respond_use_case(&pool).accept(first.id, tech_user).await;
+    let accepted = respond_use_case(&pool).accept(first.id, tech_user, 80, "Hoy").await;
     assert!(matches!(accepted, Err(JobError::TechnicianNotVerified)), "got {accepted:?}");
     assert_eq!(status_of(&pool, first.id).await, "pending", "a refused acceptance changes nothing");
     let (charged,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM credit_ledger WHERE job_request_id = $1")
@@ -257,7 +257,7 @@ async fn a_verified_technician_can_accept_a_direct_job(pool: PgPool) {
     let (tech_user, profile_id) = create_technician(&pool, "Revisado", true).await;
     let job = create_job_use_case(&pool).execute(direct_job(client_id, profile_id)).await.unwrap();
 
-    respond_use_case(&pool).accept(job.id, tech_user).await.unwrap();
+    respond_use_case(&pool).accept(job.id, tech_user, 80, "Hoy").await.unwrap();
 
     assert_eq!(status_of(&pool, job.id).await, "active");
 }

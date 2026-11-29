@@ -44,6 +44,12 @@ pub enum JobError {
     #[error("este trabajo no es de tu especialidad o de los distritos que atiendes")]
     OutsideTechnicianArea,
 
+    /// The technician withdrew from this auction once (MVP-09). Bidding
+    /// again would let them win it back and leave again, holding the
+    /// client's job hostage.
+    #[error("te retiraste de este trabajo, así que ya no puedes volver a ofertar")]
+    AlreadyWithdrew,
+
     /// Another request changed this job between our read and our write.
     ///
     /// Distinct from `InvalidStatusTransition` on purpose: the transition

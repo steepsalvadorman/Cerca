@@ -35,10 +35,16 @@ final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 /// `null` for a type this version of the app does not know.
 String? routeForNotification(String? type, String jobId) => switch (type) {
       // For the technician.
-      'direct_request' || 'offer_chosen' || 'job_cancelled' => RoutePaths.technicianJobDetail,
+      'direct_request' || 'offer_chosen' || 'job_cancelled' || 'stale_warning' => RoutePaths.technicianJobDetail,
       // For the client.
-      'direct_accepted' || 'direct_declined' => RoutePaths.tracking,
-      'offer_received' => RoutePaths.jobBidding,
+      'direct_accepted' ||
+      'direct_declined' ||
+      'withdrew_cancelled' ||
+      'auction_expired' ||
+      'direct_expired' ||
+      'stale_expired' => RoutePaths.tracking,
+      // An auction the technician left is back to its other offers.
+      'offer_received' || 'withdrew_reopened' => RoutePaths.jobBidding,
       // Either side.
       'new_message' => RoutePaths.chatFor(jobId),
       _ => null,

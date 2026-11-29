@@ -69,6 +69,32 @@ Decisiones y límites de esta entrega:
 - **Cancelar una licitación** solo avisa al técnico asignado, no a todos los que ofertaron.
 - **Solo Android.** iOS necesitaría la llave APNs en Firebase.
 
+### ✅ Semana 4 (aplicada y probada): ciclo de vida del trabajo
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-09** | `POST /jobs/{id}/withdraw` con motivo obligatorio, solo para el técnico asignado a un trabajo activo. Una licitación vuelve a `pending` con las demás ofertas (la del técnico que se retira se borra y no puede volver a ofertar); un directo se cancela. **El crédito no se reembolsa.** Cada retiro queda en `job_withdrawals` y el perfil muestra "Trabajos dejados". Se avisa al cliente por push | `tests/job_lifecycle_gaps.rs` |
+| **MVP-11** | Un proceso en segundo plano revisa cada 10 minutos: licitaciones sin elegir a los 14 días, directos sin respuesta a las 48 h y trabajos activos sin avance a los 7 días (con recordatorio al técnico a los 5). Quedan cancelados con un motivo que el cliente ve, sin mover créditos, y se avisa por push | Mismas pruebas (el barrido se llama con una fecha) |
+| **MVP-12** | Aceptar un directo exige precio y hora de llegada, como una oferta. Elegir una oferta también guarda su hora (`agreed_eta`). El cliente ve ambos en el seguimiento | Mismas pruebas |
+| **MVP-14** | Con menos de 3 reseñas el técnico es `is_new`: la app muestra "Nuevo" en vez del 5.0 en el Home, el perfil y las ofertas, y `/providers` lista primero a los establecidos | Mismas pruebas y `test/job_lifecycle_test.dart` |
+
+Suites: backend 221 → **235** pruebas, Flutter 41 → **45**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Decisiones y límites de esta entrega:
+
+- **Libro mayor por trabajo y técnico.** La migración `0022` cambia los índices únicos de `job_won` y
+  `refund` a `(job_request_id, technician_profile_id)`. Con el índice anterior, una licitación que vuelve a
+  abrirse se la llevaba gratis el segundo ganador, y un reembolso posterior le devolvía el crédito al
+  técnico que se fue.
+- **Sigue sin decidirse** si un técnico que no se presenta recupera su crédito cuando el cliente cancela en
+  el paso 0 (prueba 8 de la lista). Hoy lo recupera; con el retiro ya hay una salida honesta para el técnico,
+  pero la regla sigue siendo de negocio.
+- **Ventanas fijas en código** (`backend/src/features/job/domain/expiry.rs`): 48 h para directos, aviso a los
+  5 días y cierre a los 7 para activos sin avance.
+- **Una sola máquina.** Con dos o más, cada una correría el barrido; no daña datos (los UPDATE son
+  condicionales), pero cada aviso llegaría duplicado.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
@@ -402,7 +428,7 @@ Cada una cambia el diseño. Las marcadas ✅ ya se tomaron en el código desde s
 | 3 | ¿"Verificado" lo da un humano? | ✅ Sí, por CLI | Mantener, y extenderlo a los directos (MVP-05) |
 | 4 | ¿Cuánto vale un crédito y cuántos se regalan? | ⚠️ Placeholder (`pack.rs:16`) | Validar con 10 técnicos reales antes de fijar precios. 3 de bienvenida, otorgados al verificar |
 | 5 | ¿Se cobra un crédito por **ganar** o por **ofertar**? | ✅ Por ganar | Mantener: el técnico solo paga cuando hay trabajo |
-| 6 | ¿El técnico puede retirarse? ¿Con qué costo? | ❌ Abierta | Sí, sin reembolso del crédito y con conteo de abandonos (MVP-09) |
+| 6 | ¿El técnico puede retirarse? ¿Con qué costo? | ✅ Sí, sin reembolso (semana 4) | Sí, sin reembolso del crédito y con conteo de abandonos (MVP-09) |
 | 7 | ¿Se lanza el modo Proyecto? | ❌ Abierta | **No**. Ocultarlo (MVP-04) |
 | 8 | ¿Zona por GPS o por distrito? | ✅ Distrito (semana 2) | Distritos de Lima para el MVP y GPS después (MVP-02) |
 | 9 | ¿En qué ciudad o distritos se lanza? | ❌ Abierta | Empezar con 5-8 distritos contiguos para asegurar oferta suficiente |

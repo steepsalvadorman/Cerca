@@ -364,10 +364,15 @@ async fn the_provider_list_can_be_filtered_by_district(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn the_provider_list_returns_districts_and_no_invented_distance(pool: PgPool) {
-    create_technician(&pool, &["gasfiteria"], &["miraflores"]).await;
+    let (_, profile_id) = create_technician(&pool, &["gasfiteria"], &["miraflores"]).await;
 
     let (_, json) = call(&pool, None, "GET", "/providers", None).await;
-    let technician = &json["technicians"][0];
+    let technician = json["technicians"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == profile_id)
+        .expect("the verified technician is listed");
 
     assert_eq!(technician["districts"], serde_json::json!(["miraflores"]));
     for gone in ["distance", "pin_top", "pin_left"] {

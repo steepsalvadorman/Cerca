@@ -16,6 +16,8 @@ _JobOffer _$JobOfferFromJson(Map<String, dynamic> json) => _JobOffer(
   mono: json['mono'] as String,
   oficio: json['oficio'] as String,
   rating: (json['rating'] as num).toDouble(),
+  reviews: (json['reviews'] as num?)?.toInt() ?? 0,
+  isNew: json['is_new'] as bool? ?? false,
   verified: json['verified'] as bool,
 );
 
@@ -29,5 +31,7 @@ Map<String, dynamic> _$JobOfferToJson(_JobOffer instance) => <String, dynamic>{
   'mono': instance.mono,
   'oficio': instance.oficio,
   'rating': instance.rating,
+  'reviews': instance.reviews,
+  'is_new': instance.isNew,
   'verified': instance.verified,
 };

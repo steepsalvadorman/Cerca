@@ -19,7 +19,7 @@ void main() {
       final body = source.substring(source.indexOf('pub fn kind(&self)'));
       final kinds = RegExp(r'=> "([a-z_]+)"').allMatches(body.substring(0, body.indexOf('\n    }\n'))).map((m) => m.group(1)!).toSet();
 
-      expect(kinds, hasLength(7));
+      expect(kinds, hasLength(13));
       for (final kind in kinds) {
         expect(routeForNotification(kind, 'job-1'), isNotNull, reason: kind);
       }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use crate::features::job::domain::{JobRepository, JobRequest};
+use crate::features::job::domain::{ExpiryReason, JobRepository, JobRequest};
 use crate::features::notifications::domain::{
     DeviceTokenRepository, NotificationError, PushError, PushEvent, PushMessage, PushSender,
 };
@@ -99,10 +99,14 @@ impl Notifier {
     async fn recipient(&self, job: &JobRequest, event: &PushEvent) -> Result<Option<Uuid>, NotificationError> {
         let to_client = Some(job.client_id);
         match event {
-            PushEvent::DirectRequestAnswered { .. } | PushEvent::OfferReceived { .. } => Ok(to_client),
-            PushEvent::DirectRequestReceived { .. } | PushEvent::OfferChosen { .. } | PushEvent::JobCancelled { .. } => {
-                self.technician_user(job).await
-            }
+            PushEvent::DirectRequestAnswered { .. }
+            | PushEvent::OfferReceived { .. }
+            | PushEvent::TechnicianWithdrew { .. }
+            | PushEvent::JobExpired { .. } => Ok(to_client),
+            PushEvent::DirectRequestReceived { .. }
+            | PushEvent::OfferChosen { .. }
+            | PushEvent::JobCancelled { .. }
+            | PushEvent::JobGoingStale { .. } => self.technician_user(job).await,
             PushEvent::NewMessage { sender_id, .. } => {
                 if *sender_id == job.client_id {
                     self.technician_user(job).await
@@ -155,6 +159,30 @@ fn compose(job: &JobRequest, event: &PushEvent) -> PushMessage {
         PushEvent::JobCancelled { .. } => (
             "Trabajo cancelado".to_string(),
             format!("El cliente canceló «{job_title}»."),
+        ),
+        PushEvent::TechnicianWithdrew { reopened: true, .. } => (
+            "El técnico se retiró".to_string(),
+            format!("«{job_title}» vuelve a estar abierto: elige otra de las ofertas."),
+        ),
+        PushEvent::TechnicianWithdrew { reopened: false, .. } => (
+            "El técnico se retiró".to_string(),
+            format!("«{job_title}» se canceló. Puedes contactar a otro técnico."),
+        ),
+        PushEvent::JobExpired { reason: ExpiryReason::AuctionUnanswered, .. } => (
+            "Tu licitación venció".to_string(),
+            format!("«{job_title}»: no elegiste una oferta en 14 días. Puedes publicarla de nuevo."),
+        ),
+        PushEvent::JobExpired { reason: ExpiryReason::DirectUnanswered, .. } => (
+            "Tu solicitud venció".to_string(),
+            format!("«{job_title}»: el técnico no respondió en 48 horas. Prueba con otro o publica una licitación."),
+        ),
+        PushEvent::JobExpired { reason: ExpiryReason::Stale, .. } => (
+            "Trabajo cerrado por inactividad".to_string(),
+            format!("«{job_title}» no tuvo avances en 7 días."),
+        ),
+        PushEvent::JobGoingStale { .. } => (
+            "¿Cómo va el trabajo?".to_string(),
+            format!("«{job_title}» no tiene avances hace 5 días. Actualízalo o se cerrará a los 7."),
         ),
     };
 

@@ -12,12 +12,12 @@ use crate::features::technician::domain::TechnicianRepository;
 /// `2147483647` and poison the client's bidding screen — and any later
 /// arithmetic on it. The bound is deliberately loose: it exists to reject
 /// the absurd, not to second-guess a quote (GAP-06).
-const MAX_OFFER_PRICE: i32 = 1_000_000;
+pub const MAX_OFFER_PRICE: i32 = 1_000_000;
 
 /// Longest estimate text accepted. Bids carry a free-text ETA that the
 /// client renders verbatim; unbounded text is a storage and payload
 /// problem (GAP-02).
-const MAX_ETA_LEN: usize = 60;
+pub const MAX_ETA_LEN: usize = 60;
 
 pub struct SubmitOfferInput {
     pub job_request_id: Uuid,
@@ -93,6 +93,12 @@ impl SubmitOfferUseCase {
         // credit for up to 14 days (MVP-03).
         if !job.is_for_area(&profile.categories, &profile.districts) {
             return Err(JobError::OutsideTechnicianArea);
+        }
+
+        // Withdrawing removed their offer; bidding again would let them
+        // win the job back and walk away a second time (MVP-09).
+        if self.job_repo.has_withdrawn(job.id, profile.id).await? {
+            return Err(JobError::AlreadyWithdrew);
         }
 
         // The database enforces this too (UNIQUE in migration 0009); this

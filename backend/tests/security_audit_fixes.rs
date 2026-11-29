@@ -163,10 +163,10 @@ async fn a_direct_hire_waits_for_the_technician_who_pays_a_credit_or_declines(po
     assert_eq!(status_of(&pool, job).await, "pending", "no consent, no running job");
     let (s, _) = call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/advance"), None).await;
     assert_ne!(s, StatusCode::OK, "cannot work an unaccepted job");
-    let (s, _) = call(&pool, other, Role::Technician, "POST", &format!("/jobs/{job}/accept"), None).await;
+    let (s, _) = call(&pool, other, Role::Technician, "POST", &format!("/jobs/{job}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "only the named technician answers");
 
-    let (s, _) = call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/accept"), None).await;
+    let (s, _) = call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(status_of(&pool, job).await, "active");
     assert_eq!(balance(&pool, profile).await, WELCOME_CREDITS as i64 - 1, "acceptance costs one credit");
@@ -191,7 +191,7 @@ async fn one_client_counts_once_in_a_technicians_rating(pool: PgPool) {
         let body = body.clone();
         async move {
             let job = create_job(&pool, client, &body).await;
-            call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/accept"), None).await;
+            call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/accept"), Some(r#"{"price":80,"eta":"Hoy"}"#.to_string())).await;
             for _ in 0..3 {
                 call(&pool, tech, Role::Technician, "POST", &format!("/jobs/{job}/advance"), None).await;
             }

@@ -169,7 +169,8 @@ impl IntoResponse for AppError {
             AppError::Job(JobError::ProjectsUnavailable) => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::Job(JobError::InvalidStatusTransition)
             | AppError::Job(JobError::InvalidOffer) => (StatusCode::BAD_REQUEST, self.to_string()),
-            AppError::Job(JobError::OfferAlreadySubmitted) => (StatusCode::CONFLICT, self.to_string()),
+            AppError::Job(JobError::OfferAlreadySubmitted)
+            | AppError::Job(JobError::AlreadyWithdrew) => (StatusCode::CONFLICT, self.to_string()),
             // 409: the request was valid, the world moved. The client should
             // re-read the job and decide again, which is exactly what the
             // message says.

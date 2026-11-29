@@ -73,11 +73,20 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
   Future<void> _respondDirect({required bool accept}) async {
     final jobId = ref.read(jobSessionControllerProvider);
     if (jobId == null || _advancing) return;
+    // Accepting commits to a price and a time, like an offer (MVP-12).
+    final price = int.tryParse(_priceController.text.trim());
+    final eta = _etaController.text.trim();
+    if (accept && (price == null || price <= 0 || eta.isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Indica tu precio y cuándo puedes ir antes de aceptar.')),
+      );
+      return;
+    }
     setState(() => _advancing = true);
     try {
       final repo = ref.read(jobRepositoryProvider);
       if (accept) {
-        await repo.acceptDirect(jobId);
+        await repo.acceptDirect(jobId, price: price!, eta: eta);
       } else {
         await repo.declineDirect(jobId);
       }
@@ -99,6 +108,32 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
             ? SnackBarAction(label: 'Comprar', onPressed: () => context.push(RoutePaths.techCredits))
             : null,
       ));
+    } finally {
+      if (mounted) setState(() => _advancing = false);
+    }
+  }
+
+  /// Leaving a job already accepted (MVP-09). Says what it costs before
+  /// asking for the reason the client will read.
+  Future<void> _withdraw(String jobId, {required bool isAuction}) async {
+    final reason = await showDialog<String>(context: context, builder: (_) => _WithdrawDialog(isAuction: isAuction));
+    if (reason == null || !mounted) return;
+    setState(() => _advancing = true);
+    try {
+      final reopened = await ref.read(jobRepositoryProvider).withdraw(jobId, reason: reason);
+      ref.invalidate(activeJobControllerProvider);
+      ref.invalidate(technicianJobsControllerProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(reopened
+            ? 'Te retiraste. El cliente podrá elegir otra oferta.'
+            : 'Te retiraste. Avisamos al cliente.'),
+      ));
+      context.go(RoutePaths.technicianJobs);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is ApiException ? e.message : 'No se pudo completar el retiro.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _advancing = false);
     }
@@ -218,6 +253,14 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
                             const SizedBox(height: 6),
                             _Row('Progreso', CercaSeedData.timelineSteps.firstWhere((s) => s.step == job.timelineStep, orElse: () => CercaSeedData.timelineSteps.first).label),
                           ],
+                          if (isAssignedToMe && job.agreedPrice != null) ...[
+                            const SizedBox(height: 6),
+                            _Row('Precio acordado', 'S/ ${job.agreedPrice}'),
+                          ],
+                          if (isAssignedToMe && (job.agreedEta?.isNotEmpty ?? false)) ...[
+                            const SizedBox(height: 6),
+                            _Row('Llegada', job.agreedEta!),
+                          ],
                         ],
                       ),
                     ),
@@ -241,8 +284,19 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
                       Text('Un cliente te pidió este trabajo directamente.', style: CercaText.sora(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text(
-                        'Si lo aceptas se descuenta 1 crédito y el cliente podrá coordinar contigo. Rechazarlo es gratis.',
+                        'Si lo aceptas se descuenta 1 crédito y el cliente verá tu precio y cuándo llegas. Rechazarlo es gratis.',
                         style: CercaText.sora(fontSize: 12.5, color: AppColors.cercaTextSecondary, height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _priceController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Tu precio en soles', hintText: 'Ej.: 120'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _etaController,
+                        decoration: const InputDecoration(labelText: 'Cuándo puedes ir', hintText: 'Ej.: Hoy, 16:00'),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
@@ -291,6 +345,15 @@ class _TechnicianJobDetailScreenState extends ConsumerState<TechnicianJobDetailS
                                 },
                               ),
                             ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: _advancing ? null : () => _withdraw(job.id, isAuction: job.jobKind == 'bidding'),
+                            style: TextButton.styleFrom(foregroundColor: AppColors.cercaDangerText),
+                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            label: const Text('No puedo hacer este trabajo'),
                           ),
                         ),
                       ],
@@ -372,6 +435,77 @@ class _CreditsHint extends ConsumerWidget {
           onPressed: () => context.push(RoutePaths.techCredits),
           style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           child: Text(empty ? 'Comprar' : 'Ver'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks why, after saying what withdrawing costs. Returns the reason, or
+/// `null` if the technician changed their mind.
+class _WithdrawDialog extends StatefulWidget {
+  const _WithdrawDialog({required this.isAuction});
+
+  final bool isAuction;
+
+  @override
+  State<_WithdrawDialog> createState() => _WithdrawDialogState();
+}
+
+class _WithdrawDialogState extends State<_WithdrawDialog> {
+  final _reason = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('¿Retirarte de este trabajo?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              'No se devuelve el crédito y quedará registrado en tu perfil.',
+              widget.isAuction
+                  ? 'El cliente podrá elegir otra oferta y no podrás volver a ofertar.'
+                  : 'La solicitud se cancelará.',
+            ].join(' '),
+            style: CercaText.sora(fontSize: 13, color: AppColors.cercaTextSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reason,
+            maxLength: 300,
+            maxLines: 3,
+            minLines: 2,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: 'Motivo (lo verá el cliente)',
+              errorText: _error,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Volver')),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: AppColors.cercaDangerText),
+          onPressed: () {
+            final reason = _reason.text.trim();
+            if (reason.isEmpty) {
+              setState(() => _error = 'Cuéntale al cliente por qué.');
+              return;
+            }
+            Navigator.of(context).pop(reason);
+          },
+          child: const Text('Retirarme'),
         ),
       ],
     );

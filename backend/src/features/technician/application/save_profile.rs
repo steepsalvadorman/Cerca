@@ -65,6 +65,7 @@ impl SaveTechnicianProfileUseCase {
                     categories: input.categories,
                     districts: input.districts,
                     phone: Some(input.phone),
+                    withdrawals: 0,
                     is_verified: false,
                 }
             }

@@ -18,11 +18,19 @@ pub struct TechnicianResponse {
     pub categories: Vec<String>,
     pub districts: Vec<String>,
     pub is_verified: bool,
+    /// Fewer reviews than make an average meaningful: the app shows "Nuevo"
+    /// instead of the rating (MVP-14).
+    pub is_new: bool,
+    /// Jobs withdrawn from after accepting them (MVP-09).
+    pub withdrawals: i32,
 }
 
 impl From<TechnicianProfile> for TechnicianResponse {
     fn from(p: TechnicianProfile) -> Self {
+        let is_new = p.is_new();
         Self {
+            is_new,
+            withdrawals: p.withdrawals,
             id: p.id,
             name: p.name,
             mono: p.mono,

@@ -11,5 +11,6 @@ pub struct JobOffer {
     pub mono: String,     // Initials
     pub oficio: String,   // Technician specialty
     pub rating: f64,      // Technician rating
+    pub reviews: i32,     // How many reviews the rating averages
     pub verified: bool,   // Technician verification status
 }
