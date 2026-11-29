@@ -2,12 +2,19 @@
 /// "..."}` body the Rust API returns on non-2xx responses (see
 /// `backend/src/shared/error.rs`).
 class ApiException implements Exception {
-  const ApiException({required this.message, this.statusCode});
+  const ApiException({required this.message, this.statusCode, this.code});
 
   final String message;
   final int? statusCode;
 
+  /// A machine-readable reason, when the backend sends one.
+  final String? code;
+
   bool get isUnauthorized => statusCode == 401;
+
+  /// The account was suspended by Cerca (MVP-13). The session is over,
+  /// and [message] says why.
+  bool get isSuspended => statusCode == 403 && code == 'account_suspended';
   bool get isNotFound => statusCode == 404;
 
   /// `/auth/google` answering "I need to know whether this person is a

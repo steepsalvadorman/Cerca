@@ -86,3 +86,5 @@ primary_region = "gru"
 # secret (required): RESEND_API_KEY
 # secret (required): EMAIL_FROM
 # secret (required): COMPLAINTS_INBOX
+# secret (required): CULQI_WEBHOOK_SECRET
+# secret (optional): REPORTS_INBOX

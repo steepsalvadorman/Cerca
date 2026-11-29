@@ -43,13 +43,17 @@ unos 50 segundos, lo que hace que la app parezca rota. `render.yaml` se eliminó
 5. **Correo (Resend).** Crear la cuenta en resend.com, verificar el dominio y crear una llave. Van como
    secretos `RESEND_API_KEY`, `EMAIL_FROM` (por ejemplo `Cerca <no-responder@tu-dominio.pe>`) y
    `COMPLAINTS_INBOX` (el buzón del equipo que atiende el Libro de Reclamaciones). En producción el servidor
-   no arranca sin los dos primeros.
+   no arranca sin los dos primeros. `REPORTS_INBOX` (opcional) recibe los "Reportar un problema"; si no se
+   define, llegan a `COMPLAINTS_INBOX`.
 6. **Textos legales.** Completar los datos de la empresa en `backend/src/features/legal/pages/*.html`,
    hacerlos revisar por un abogado e inscribir el banco de datos ante la ANPD.
 7. **Fly.io.** Instalar `flyctl`, ejecutar `fly auth login` y luego, desde `backend/`:
    `fly apps create <nombre>`, `fly secrets set …`, `fly deploy` y `fly scale count 1`. El comando
    exacto con todos los secretos está en el README.
 8. **Comprobar** que `https://<nombre>.fly.dev/health` responda `ok`.
+   Luego, en el panel de Culqi → Eventos → Webhook, registrar
+   `https://<nombre>.fly.dev/webhooks/culqi?token=<CULQI_WEBHOOK_SECRET>` para los eventos de cargos.
+   Sin el webhook, las compras inciertas igual se concilian con el barrido cada 10 minutos, pero más tarde.
 9. **GitHub, despliegue automático:**
    - Crear el Environment `production` (Settings → Environments), restringido a la rama `main`, con el
      secreto `FLY_API_TOKEN` (obtenido con `fly tokens create deploy --app <nombre>`).

@@ -80,6 +80,7 @@ impl SignInWithGoogleUseCase {
             .find_by_identity(IdentityProvider::Google, &identity.subject)
             .await?
         {
+            super::login_user::ensure_not_suspended(&*self.repository, &user).await?;
             return self.session_for(user, false);
         }
 

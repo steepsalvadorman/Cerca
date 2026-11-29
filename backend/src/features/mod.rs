@@ -5,6 +5,7 @@ pub mod client;
 pub mod credits;
 pub mod job;
 pub mod legal;
+pub mod moderation;
 pub mod notifications;
 pub mod technician;
 pub mod tracking;

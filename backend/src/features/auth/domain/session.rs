@@ -1,5 +1,13 @@
 use chrono::{DateTime, Utc};
 
+/// Shown to a suspended account, at login and on every request.
+pub const SUSPENDED_MESSAGE: &str =
+    "Tu cuenta está suspendida mientras revisamos un reporte. Si crees que es un error, escríbenos a soporte.";
+
+/// Sent as `code` next to [`SUSPENDED_MESSAGE`], so the app can tell a
+/// suspension from any other 403 without reading the text.
+pub const SUSPENDED_CODE: &str = "account_suspended";
+
 /// The version of the terms and privacy policy the app shows today. When
 /// the texts change, this changes, and accounts that accepted an older one
 /// are asked again (`/me` reports `needs_terms`). Kept in step with the
@@ -14,6 +22,9 @@ pub struct SessionStatus {
     pub sessions_valid_after: Option<DateTime<Utc>>,
     pub email_verified: bool,
     pub terms_version: Option<String>,
+    /// Suspended by a reviewer (MVP-13): refused at login and on every
+    /// request, with its own answer so the app can say why.
+    pub suspended: bool,
 }
 
 impl SessionStatus {
@@ -46,6 +57,7 @@ mod tests {
             sessions_valid_after: cut_off.map(|s| DateTime::from_timestamp(s, 500_000_000).unwrap()),
             email_verified: false,
             terms_version: None,
+            suspended: false,
         }
     }
 

@@ -56,8 +56,11 @@ fn test_state(pool: PgPool) -> AppState {
         push_sender: Arc::new(backend::features::notifications::infrastructure::UnconfiguredPushSender),
         account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
         email_sender: Arc::new(backend::shared::email::UnconfiguredEmailSender),
+        report_repository: Arc::new(backend::features::moderation::PostgresReportRepository::new(pool.clone())),
         complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool.clone())),
         complaints_inbox: None,
+        reports_inbox: None,
+        culqi_webhook_secret: None,
     }
 }
 

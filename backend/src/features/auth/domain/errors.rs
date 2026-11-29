@@ -33,6 +33,8 @@ pub enum AuthError {
     /// criminal records and location this app handles).
     #[error("debes aceptar los términos y la política de privacidad para crear tu cuenta")]
     TermsRequired,
+    #[error("{}", super::session::SUSPENDED_MESSAGE)]
+    AccountSuspended,
     #[error("sign-in with Google is not available right now")]
     ProviderUnavailable,
     #[error("could not process the password")]

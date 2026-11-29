@@ -56,8 +56,14 @@ Dio buildApiClient(Ref ref, TokenStorage tokenStorage) {
       // 403 means the session is fine but the role isn't allowed —
       // neither should log anyone out.
       final sentToken = error.requestOptions.headers.containsKey('Authorization');
-      if (apiException.isUnauthorized && sentToken) {
+      // A suspended account (MVP-13) is the other exception: its 403 means
+      // no request will work again, so the session ends too, and the
+      // login screen says why.
+      if ((apiException.isUnauthorized || apiException.isSuspended) && sentToken) {
         try {
+          if (apiException.isSuspended) {
+            ref.read(sessionNoticeProvider.notifier).show(apiException.message);
+          }
           ref.read(authControllerProvider.notifier).forceLogout();
         } catch (_) {
           // The one moment this read can fail is a 401 on the `/me` call
@@ -78,7 +84,11 @@ Dio buildApiClient(Ref ref, TokenStorage tokenStorage) {
 ApiException _toApiException(DioException error) {
   final data = error.response?.data;
   if (data is Map && data['error'] is String) {
-    return ApiException(message: data['error'] as String, statusCode: error.response?.statusCode);
+    return ApiException(
+      message: data['error'] as String,
+      statusCode: error.response?.statusCode,
+      code: data['code'] is String ? data['code'] as String : null,
+    );
   }
   switch (error.type) {
     case DioExceptionType.connectionTimeout:

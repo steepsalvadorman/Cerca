@@ -12,7 +12,9 @@ use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::features::job::application::ports::{PaymentCapture, PaymentError, PaymentGateway, TokenCharge};
+use crate::features::job::application::ports::{
+    ChargeFound, ChargeLookup, PaymentCapture, PaymentError, PaymentGateway, TokenCharge,
+};
 
 const DEFAULT_BASE_URL: &str = "https://api.culqi.com";
 
@@ -99,6 +101,110 @@ pub(crate) fn interpret_charge_response(status: u16, body: &str) -> Result<Payme
     }
 }
 
+/// A charge as `GET /v2/charges/{id}` (or each item of the list) returns
+/// it. Only what reconciliation needs.
+#[derive(Deserialize)]
+struct ChargeObject {
+    object: Option<String>,
+    id: Option<String>,
+    amount: Option<i64>,
+    currency_code: Option<String>,
+    outcome: Option<ChargeOutcome>,
+    metadata: Option<serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+struct ChargeOutcome {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ChargeList {
+    #[serde(default)]
+    data: Vec<serde_json::Value>,
+}
+
+/// Culqi's outcome for an authorized sale.
+const SUCCESSFUL_SALE: &str = "venta_exitosa";
+
+/// Reads one charge object. `None` when the value is not a charge at all.
+pub(crate) fn parse_charge(value: &serde_json::Value) -> Option<ChargeFound> {
+    let charge: ChargeObject = serde_json::from_value(value.clone()).ok()?;
+    if charge.object.as_deref() != Some("charge") {
+        return None;
+    }
+    let purchase_id = charge
+        .metadata
+        .as_ref()
+        .and_then(|m| m.get("purchase_id"))
+        .and_then(|v| v.as_str())
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    Some(ChargeFound {
+        gateway_reference: charge.id?,
+        amount_cents: charge.amount.unwrap_or(0),
+        currency: charge.currency_code.unwrap_or_default(),
+        purchase_id,
+        succeeded: charge.outcome.and_then(|o| o.kind).as_deref() == Some(SUCCESSFUL_SALE),
+    })
+}
+
+/// Maps the answer to `GET /v2/charges/{id}`.
+pub(crate) fn interpret_charge_lookup(status: u16, body: &str) -> Result<Option<ChargeFound>, PaymentError> {
+    match status {
+        200 => {
+            let value: serde_json::Value = serde_json::from_str(body)
+                .map_err(|e| PaymentError::Internal(format!("respuesta de Culqi ilegible: {e}")))?;
+            Ok(parse_charge(&value))
+        }
+        404 => Ok(None),
+        429 | 500..=599 => Err(PaymentError::Unavailable),
+        _ => Err(PaymentError::Internal(format!("Culqi respondió {status} al consultar un cargo"))),
+    }
+}
+
+/// Maps the answer to `GET /v2/charges?…`, picking the charge tagged with
+/// this purchase. Nothing else in the list is ours to settle.
+pub(crate) fn interpret_charge_search(
+    status: u16,
+    body: &str,
+    purchase_id: Uuid,
+) -> Result<Option<ChargeFound>, PaymentError> {
+    match status {
+        200 => {
+            let list: ChargeList = serde_json::from_str(body)
+                .map_err(|e| PaymentError::Internal(format!("respuesta de Culqi ilegible: {e}")))?;
+            Ok(list
+                .data
+                .iter()
+                .filter_map(parse_charge)
+                .filter(|c| c.purchase_id == Some(purchase_id))
+                // A succeeded charge wins over a declined attempt.
+                .max_by_key(|c| c.succeeded))
+        }
+        429 | 500..=599 => Err(PaymentError::Unavailable),
+        _ => Err(PaymentError::Internal(format!("Culqi respondió {status} al buscar cargos"))),
+    }
+}
+
+impl CulqiPaymentGateway {
+    async fn get(&self, url: String, query: &[(&str, String)]) -> Result<(u16, String), PaymentError> {
+        let response = self
+            .http
+            .get(url)
+            .query(query)
+            .bearer_auth(&self.secret_key)
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "Culqi unreachable");
+                PaymentError::Unavailable
+            })?;
+        let status = response.status().as_u16();
+        Ok((status, response.text().await.unwrap_or_default()))
+    }
+}
+
 #[async_trait]
 impl PaymentGateway for CulqiPaymentGateway {
     /// The per-job client fee no longer exists (migration 0016); nothing
@@ -142,6 +248,27 @@ impl PaymentGateway for CulqiPaymentGateway {
         }
         outcome
     }
+
+    async fn find_charge(&self, lookup: &ChargeLookup) -> Result<Option<ChargeFound>, PaymentError> {
+        if let Some(charge_id) = &lookup.charge_id {
+            // Only ever a path segment of Culqi's own API: anything that is
+            // not a charge id is refused before it reaches the URL.
+            if !charge_id.starts_with("chr_") || !charge_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                return Ok(None);
+            }
+            let (status, body) = self.get(format!("{}/v2/charges/{charge_id}", self.base_url), &[]).await?;
+            return interpret_charge_lookup(status, &body);
+        }
+        // No id: the request timed out before Culqi answered. Search the
+        // charges of that amount (and email) for the one tagged with this
+        // purchase when it was created.
+        let mut query = vec![("amount", lookup.amount_cents.to_string()), ("limit", "100".to_string())];
+        if let Some(email) = &lookup.email {
+            query.push(("email", email.clone()));
+        }
+        let (status, body) = self.get(format!("{}/v2/charges", self.base_url), &query).await?;
+        interpret_charge_search(status, &body, lookup.purchase_id)
+    }
 }
 
 #[cfg(test)]
@@ -180,5 +307,39 @@ mod tests {
         let auth = r#"{"object":"error","type":"authentication_error","merchant_message":"Llave inválida"}"#;
         assert!(matches!(interpret_charge_response(401, auth), Err(PaymentError::Internal(_))));
         assert!(matches!(interpret_charge_response(503, ""), Err(PaymentError::Unavailable)));
+    }
+
+    #[test]
+    fn a_looked_up_charge_reports_its_purchase_and_whether_it_succeeded() {
+        let purchase = Uuid::new_v4();
+        let body = format!(
+            r#"{{"object":"charge","id":"chr_test_abc","amount":2000,"currency_code":"PEN",
+               "outcome":{{"type":"venta_exitosa","code":"AUT0000"}},"metadata":{{"purchase_id":"{purchase}"}}}}"#
+        );
+        let found = interpret_charge_lookup(200, &body).unwrap().unwrap();
+        assert_eq!(found.gateway_reference, "chr_test_abc");
+        assert_eq!(found.amount_cents, 2000);
+        assert_eq!(found.purchase_id, Some(purchase));
+        assert!(found.succeeded);
+
+        assert_eq!(interpret_charge_lookup(404, "{}").unwrap(), None);
+        assert!(matches!(interpret_charge_lookup(503, ""), Err(PaymentError::Unavailable)));
+    }
+
+    #[test]
+    fn a_search_only_returns_the_charge_tagged_with_this_purchase() {
+        let ours = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        let body = format!(
+            r#"{{"data":[
+                {{"object":"charge","id":"chr_other","amount":2000,"currency_code":"PEN",
+                  "outcome":{{"type":"venta_exitosa"}},"metadata":{{"purchase_id":"{other}"}}}},
+                {{"object":"charge","id":"chr_ours","amount":2000,"currency_code":"PEN",
+                  "outcome":{{"type":"venta_exitosa"}},"metadata":{{"purchase_id":"{ours}"}}}}
+            ]}}"#
+        );
+        let found = interpret_charge_search(200, &body, ours).unwrap().unwrap();
+        assert_eq!(found.gateway_reference, "chr_ours");
+        assert_eq!(interpret_charge_search(200, r#"{"data":[]}"#, ours).unwrap(), None);
     }
 }

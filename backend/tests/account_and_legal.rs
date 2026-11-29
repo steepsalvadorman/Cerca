@@ -103,8 +103,11 @@ impl World {
             push_sender: Arc::new(UnconfiguredPushSender),
             account_repository: Arc::new(PostgresAccountRepository::new(pool.clone())),
             email_sender: email,
+            report_repository: Arc::new(backend::features::moderation::PostgresReportRepository::new(pool.clone())),
             complaint_repository: Arc::new(PostgresComplaintRepository::new(pool)),
             complaints_inbox: Some("reclamos@cerca.test".to_string()),
+            reports_inbox: None,
+            culqi_webhook_secret: None,
         }
     }
 

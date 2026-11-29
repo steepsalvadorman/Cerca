@@ -51,4 +51,36 @@ pub trait PaymentGateway: Send + Sync {
 
     /// Charges a PSP token — how technicians pay for credit packs.
     async fn charge_token(&self, charge: &TokenCharge) -> Result<PaymentCapture, PaymentError>;
+
+    /// Asks the PSP what became of a charge whose answer never arrived
+    /// (MVP-16). `Ok(None)` means the PSP has no charge for it. Only an
+    /// adapter that can ask answers; the rest say it is unavailable, and
+    /// the purchase stays pending.
+    async fn find_charge(&self, _lookup: &ChargeLookup) -> Result<Option<ChargeFound>, PaymentError> {
+        Err(PaymentError::Unavailable)
+    }
+}
+
+/// What is known about a purchase when asking the PSP for its charge.
+#[derive(Debug, Clone)]
+pub struct ChargeLookup {
+    pub purchase_id: Uuid,
+    /// The charge id, when a webhook named one. Without it the PSP is
+    /// searched by amount and email for a charge tagged with `purchase_id`.
+    pub charge_id: Option<String>,
+    pub amount_cents: i32,
+    pub email: Option<String>,
+}
+
+/// A charge as the PSP itself reports it, read with the secret key: never
+/// what a webhook body claims.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChargeFound {
+    pub gateway_reference: String,
+    pub amount_cents: i64,
+    pub currency: String,
+    /// The `purchase_id` the charge was tagged with when it was created.
+    pub purchase_id: Option<Uuid>,
+    /// The PSP says the money was taken.
+    pub succeeded: bool,
 }

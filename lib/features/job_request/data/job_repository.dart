@@ -130,6 +130,18 @@ class JobRepository {
     }
   }
 
+  /// "Reportar un problema" about the other person of the job (MVP-13).
+  Future<void> reportProblem(String jobId, {required String reason, String detail = ''}) async {
+    try {
+      await _dio.post('/jobs/$jobId/reports', data: {
+        'reason': reason,
+        if (detail.isNotEmpty) 'detail': detail,
+      });
+    } on DioException catch (e) {
+      throw apiExceptionOf(e);
+    }
+  }
+
   Future<void> chooseOffer(String jobId, int offerId) async {
     try {
       await _dio.post('/jobs/$jobId/offers/choose', data: {'offer_id': offerId});

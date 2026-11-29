@@ -124,6 +124,31 @@ Pendiente fuera del código:
 - **Respuesta a los reclamos**: hoy se reciben y se guardan; la respuesta (`response`, `responded_at`) se
   registra a mano, no hay pantalla.
 
+### 🟡 Semana 6 (aplicada y probada en parte): conciliación de Culqi, reportes y suspensión
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-16** | `POST /webhooks/culqi` recibe los eventos de cargos. Culqi no firma sus webhooks, así que el cuerpo es solo una pista: el servidor vuelve a leer el cargo en Culqi con la llave secreta (`GET /v2/charges/{id}`) y acredita la compra solo si el cargo salió bien, está etiquetado con esa compra y coincide en monto y moneda. Un barrido cada 10 minutos busca las compras `pending` de entre 15 minutos y 30 días (`GET /v2/charges?amount=&email=`, comparando la etiqueta `purchase_id`). Ambos caminos acreditan una sola vez (`UPDATE … WHERE status = 'pending'`) y dejan constancia en `reconciled_by`. Nada se marca `failed` automáticamente: que Culqi no encuentre el cargo no prueba que no se cobró, así que esos casos los resuelve una persona con `admin purchases`, `purchase-paid` y `purchase-failed`. La URL lleva `?token=CULQI_WEBHOOK_SECRET` | `tests/reports_and_reconciliation.rs` (4 pruebas), más pruebas unitarias del adaptador, del webhook y de la regla de pago |
+| **MVP-13, reportes** | "Reportar un problema" en el seguimiento del cliente, en el detalle del trabajo del técnico y en el chat. Solo el cliente o el técnico asignado pueden reportar, siempre a la otra persona, y se admite un reporte abierto por persona y trabajo. Cada reporte se guarda en `reports` y se envía a `REPORTS_INBOX` (o a `COMPLAINTS_INBOX`). Los de seguridad llegan marcados `[URGENTE]`, y la app muestra el 105 | Mismas pruebas (2) y `test/report_problem_test.dart` |
+| **MVP-13 y MVP-22, suspensión** | `admin suspend <usuario> --reason`. La cuenta suspendida recibe 403 al iniciar sesión (con contraseña o con Google) y en cada request, con cualquier token, con `code: account_suspended`. La app cierra la sesión y lo explica en el login. Al suspender se cancelan las solicitudes pendientes de la persona, las directas que la nombran y sus ofertas abiertas. El técnico pierde la verificación, así que sale del directorio y no se le puede contratar, y no la recupera al levantar la suspensión. Los trabajos en curso no se tocan: el comando los lista para que una persona decida | Mismas pruebas (2) y `test/session_expiry_test.dart` |
+
+Además, los rechazos del middleware de autenticación ahora salen como `{"error": …}`, igual que el resto del
+API. Antes eran texto plano y la app mostraba un error genérico.
+
+Suites: backend 257 → **271** pruebas, Flutter 48 → **52**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Pendiente:
+
+- **MVP-07 (comprobantes SUNAT).** No se hizo. Falta decidir entre emitirlos con un OSE o PSE (Nubefact) o
+  a mano desde el portal de SUNAT con un reporte diario. En los dos casos hace falta pedir DNI o RUC al
+  comprar.
+- **Webhook en el panel de Culqi**: registrar `https://<app>.fly.dev/webhooks/culqi?token=…` y cargar
+  `CULQI_WEBHOOK_SECRET` en Fly.io. `fly.toml` ya lo exige, así que el despliegue automático se detiene sin él.
+- **Reembolsos y contracargos** de Culqi: siguen sin flujo.
+- **Respuesta al reportante**: hoy se le escribe a mano. `admin resolve` y `admin dismiss` solo registran la
+  decisión.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
@@ -494,7 +519,7 @@ Calculado para una persona. Cada bloque deja algo que se puede probar.
 | **3** | Push con FCM en los 6 eventos. Teléfono del técnico | MVP-01 |
 | **4** | Expiraciones, retiro del técnico, precio en el directo, insignia "Nuevo" | MVP-09, 11, 12, 14 |
 | **5** | Borrar cuenta, recuperar contraseña, términos, privacidad, Libro de Reclamaciones | MVP-06 |
-| **6** | Comprobantes (manual o Nubefact), webhook de Culqi, reportes y suspensión | MVP-07, 13, 16 |
+| **6** | Comprobantes (manual o Nubefact), webhook de Culqi, reportes y suspensión. ✅ 13 y 16; 07 pendiente | MVP-07, 13, 16 |
 | **→** | **Beta cerrada**: 10-20 técnicos verificados a mano y clientes invitados en 5-8 distritos | |
 | después | Invalidar la verificación al cambiar datos, confirmación del cliente, fotos en la solicitud, limpieza del modelo anterior | MVP-10, 15, 17, 18, 19, 22 |
 

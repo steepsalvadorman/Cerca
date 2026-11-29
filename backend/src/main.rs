@@ -172,8 +172,11 @@ async fn main() {
         push_sender,
         account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
         email_sender,
+        report_repository: Arc::new(backend::features::moderation::PostgresReportRepository::new(pool.clone())),
         complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool)),
         complaints_inbox: config.complaints_inbox.clone(),
+        reports_inbox: config.reports_inbox.clone(),
+        culqi_webhook_secret: config.culqi_webhook_secret.clone(),
     };
 
     // Ends auctions, direct requests and active jobs that lapsed (MVP-11),
@@ -183,6 +186,19 @@ async fn main() {
         backend::features::notifications::application::Notifier::from_state(&state),
     )
     .spawn();
+
+    // Settles credit purchases Culqi left uncertain (MVP-16). Only Culqi can
+    // be asked about a charge, so there is nothing to sweep otherwise.
+    if config.payments_mode == "culqi" {
+        if config.culqi_webhook_secret.is_none() {
+            tracing::warn!("CULQI_WEBHOOK_SECRET is not set — /webhooks/culqi accepts any caller (it still reads every charge back from Culqi)");
+        }
+        backend::features::credits::application::ReconcilePurchasesUseCase::new(
+            state.credit_repository.clone(),
+            state.payment_gateway.clone(),
+        )
+        .spawn();
+    }
 
     backend::shared::rate_limit::set_trusted_proxy_hops(config.trusted_proxy_hops);
     let app = routes::app_router(state, &config.cors_allowed_origins);

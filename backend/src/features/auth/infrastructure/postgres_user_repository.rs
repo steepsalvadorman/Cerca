@@ -160,19 +160,20 @@ impl UserRepository for PostgresUserRepository {
     }
 
     async fn session_status(&self, user_id: Uuid) -> Result<Option<SessionStatus>, AuthError> {
-        let row: Option<(bool, Option<DateTime<Utc>>, bool, Option<String>)> = sqlx::query_as(
-            "SELECT deleted_at IS NOT NULL, sessions_valid_after, email_verified_at IS NOT NULL, terms_version \
-             FROM users WHERE id = $1",
+        let row: Option<(bool, Option<DateTime<Utc>>, bool, Option<String>, bool)> = sqlx::query_as(
+            "SELECT deleted_at IS NOT NULL, sessions_valid_after, email_verified_at IS NOT NULL, terms_version, \
+             suspended_at IS NOT NULL FROM users WHERE id = $1",
         )
         .bind(user_id)
         .fetch_optional(&self.pool)
         .await
         .map_err(|e| AuthError::Repository(e.to_string()))?;
-        Ok(row.map(|(deleted, sessions_valid_after, email_verified, terms_version)| SessionStatus {
+        Ok(row.map(|(deleted, sessions_valid_after, email_verified, terms_version, suspended)| SessionStatus {
             deleted,
             sessions_valid_after,
             email_verified,
             terms_version,
+            suspended,
         }))
     }
 }

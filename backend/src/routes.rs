@@ -72,6 +72,7 @@ pub fn app_router(state: AppState, cors_allowed_origins: &[String]) -> Router {
         .merge(notification_routes())
         .merge(crate::features::legal::pages::legal_routes())
         .merge(crate::features::legal::complaints::complaint_routes())
+        .merge(crate::features::moderation::report_routes())
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer(cors_allowed_origins))
         // Reject an oversized body before any handler reads it. Layer

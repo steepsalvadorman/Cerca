@@ -149,4 +149,31 @@ void main() {
 
     expect(storage.cleared, isFalse);
   });
+
+  test('a suspended account ends the session and leaves the reason for the login screen', () async {
+    final storage = _FakeTokenStorage('stored-token');
+    final container = ProviderContainer(
+      overrides: [tokenStorageProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+
+    container.read(apiClientProvider).httpClientAdapter = _StubAdapter({
+      '/me': _json(_meBody, 200),
+      '/client/addresses': _json('{"error":"Tu cuenta está suspendida.","code":"account_suspended"}', 403),
+      '/technician/jobs': _json('{"error":"this action requires a technician account"}', 403),
+    });
+    expect(await container.read(authControllerProvider.future), isNotNull);
+
+    // Any other 403 is a role refusal and leaves the session alone.
+    await expectLater(container.read(apiClientProvider).get<void>('/technician/jobs'), throwsA(isA<DioException>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(authControllerProvider).value, isNotNull);
+
+    await expectLater(container.read(apiClientProvider).get<void>('/client/addresses'), throwsA(isA<DioException>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(authControllerProvider).value, isNull);
+    expect(storage.cleared, isTrue);
+    expect(container.read(sessionNoticeProvider.notifier).take(), 'Tu cuenta está suspendida.');
+    expect(container.read(sessionNoticeProvider), isNull, reason: 'shown once');
+  });
 }

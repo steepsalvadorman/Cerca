@@ -49,6 +49,11 @@ pub struct AppConfig {
     /// Where each new Libro de Reclamaciones sheet is copied for the team
     /// to answer (the consumer gets their own copy too).
     pub complaints_inbox: Option<String>,
+    /// Where "Reportar un problema" is copied. Falls back to
+    /// `complaints_inbox`.
+    pub reports_inbox: Option<String>,
+    /// The `?token=` of the Culqi webhook URL (`/webhooks/culqi`).
+    pub culqi_webhook_secret: Option<String>,
 }
 
 impl AppConfig {
@@ -94,6 +99,8 @@ impl AppConfig {
             resend_api_key: non_empty("RESEND_API_KEY"),
             email_from: non_empty("EMAIL_FROM"),
             complaints_inbox: non_empty("COMPLAINTS_INBOX"),
+            reports_inbox: non_empty("REPORTS_INBOX").or_else(|| non_empty("COMPLAINTS_INBOX")),
+            culqi_webhook_secret: non_empty("CULQI_WEBHOOK_SECRET"),
         }
     }
 

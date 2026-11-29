@@ -22,6 +22,7 @@ import '../../../technician/application/providers_controller.dart';
 import '../../application/chat_controller.dart';
 import '../../domain/chat_conversation.dart';
 import '../../domain/chat_message.dart';
+import '../../../moderation/report_problem_sheet.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, this.jobId});
@@ -164,6 +165,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 providerMono: providerMono,
                 status: status,
                 onBack: () => context.goBack(chatParent),
+                onReport: jobId == null
+                    ? null
+                    : () => showReportProblemSheet(
+                          context,
+                          jobId: jobId,
+                          otherParty: isTechnician ? 'el cliente' : 'el técnico',
+                        ),
               ),
               if (jobId != null && !canWrite)
                 Container(
@@ -257,12 +265,16 @@ class _ChatHeader extends StatelessWidget {
     required this.providerMono,
     required this.status,
     required this.onBack,
+    this.onReport,
   });
 
   final String providerName;
   final String providerMono;
   final _ChatStatus status;
   final VoidCallback onBack;
+
+  /// "Reportar un problema" (MVP-13); `null` without a job.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -296,6 +308,12 @@ class _ChatHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onReport != null)
+            IconButton(
+              tooltip: 'Reportar un problema',
+              onPressed: onReport,
+              icon: const Icon(Icons.flag_outlined, color: AppColors.cercaTextSecondary),
+            ),
         ],
       ),
     );

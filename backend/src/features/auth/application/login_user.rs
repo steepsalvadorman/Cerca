@@ -58,11 +58,27 @@ impl LoginUserUseCase {
             return Err(AuthError::InvalidCredentials);
         }
 
+        // Only after the password matched: a suspension is not something
+        // to confirm to whoever types an email address.
+        ensure_not_suspended(&*self.repository, &user).await?;
+
         let token = self
             .tokens
             .issue(user.id, user.role)
             .map_err(|_| AuthError::Token)?;
 
         Ok(AuthenticatedUser { user, token })
+    }
+}
+
+/// Refuses a session to a suspended account (MVP-13). Shared with the
+/// Google sign-in.
+pub(crate) async fn ensure_not_suspended(
+    repository: &dyn UserRepository,
+    user: &crate::features::auth::domain::User,
+) -> Result<(), AuthError> {
+    match repository.session_status(user.id).await? {
+        Some(status) if status.suspended => Err(AuthError::AccountSuspended),
+        _ => Ok(()),
     }
 }

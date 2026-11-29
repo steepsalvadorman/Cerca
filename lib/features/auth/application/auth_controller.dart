@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../notifications/application/push_controller.dart';
 
@@ -9,6 +10,25 @@ import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
 
 part 'auth_controller.g.dart';
+
+/// Something to tell the person on the login screen about why their
+/// session ended: today, only that the account was suspended (MVP-13).
+/// Read once and cleared.
+final sessionNoticeProvider = NotifierProvider<SessionNotice, String?>(SessionNotice.new);
+
+class SessionNotice extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String message) => state = message;
+
+  /// The notice, once: whoever shows it clears it.
+  String? take() {
+    final message = state;
+    state = null;
+    return message;
+  }
+}
 
 @Riverpod(keepAlive: true)
 AuthRepository authRepository(Ref ref) => AuthRepository(ref.watch(apiClientProvider));
@@ -51,8 +71,9 @@ class AuthController extends _$AuthController {
         // Only the server saying "this token is no good" ends the
         // session. Treating every failure as a bad token used to log
         // people out whenever the backend was merely unreachable.
-        if (e.isUnauthorized) {
+        if (e.isUnauthorized || e.isSuspended) {
           await storage.clear();
+          if (e.isSuspended) ref.read(sessionNoticeProvider.notifier).show(e.message);
           return null;
         }
         if (attempt >= attemptDelays.length) rethrow;
