@@ -9,13 +9,13 @@ pub struct TechnicianProfile {
     pub oficio: String,
     pub rating: f64,
     pub reviews: i32,
-    pub distance: String,
     pub price_label: String,
-    pub pin_top: f64,
-    pub pin_left: f64,
     pub coverage_km: i32,
     pub available_days: Vec<String>,
     pub categories: Vec<String>,
+    /// Slugs from `shared::catalog::DISTRICTS`. Empty means the
+    /// technician has not said where they work, and matches no job.
+    pub districts: Vec<String>,
     pub is_verified: bool,
 }
 

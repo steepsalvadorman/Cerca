@@ -32,10 +32,13 @@ class TechnicianRepository {
 
   final Dio _dio;
 
-  Future<ProvidersPage> getProviders({String? category}) async {
+  /// Verified technicians, optionally only those in [category] who cover
+  /// [district].
+  Future<ProvidersPage> getProviders({String? category, String? district}) async {
     try {
       final response = await _dio.get('/providers', queryParameters: {
         'category': ?category,
+        'district': ?district,
       });
       final data = response.data as Map<String, dynamic>;
       return ProvidersPage(
@@ -64,6 +67,7 @@ class TechnicianRepository {
     required int coverageKm,
     required List<String> availableDays,
     required List<String> categories,
+    required List<String> districts,
   }) async {
     try {
       await _dio.post('/technician/profile', data: {
@@ -72,6 +76,7 @@ class TechnicianRepository {
         'coverage_km': coverageKm,
         'available_days': availableDays,
         'categories': categories,
+        'districts': districts,
       });
     } on DioException catch (e) {
       throw apiExceptionOf(e);

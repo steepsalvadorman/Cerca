@@ -14,6 +14,7 @@ import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/domain/entities/category.dart';
 import '../../../cerca/presentation/widgets/back_circle_button.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
+import '../../../cerca/presentation/widgets/district_picker.dart';
 import '../../../cerca/presentation/widgets/monogram_avatar.dart';
 import '../../../cerca/presentation/widgets/trade_icon.dart';
 import '../../../cerca/presentation/widgets/verified_badge.dart';
@@ -31,10 +32,11 @@ sealed class _Provider {
   String get mono;
   String get oficio;
   double get rating;
-  String get distance;
   String get priceLabel;
-  double get pinTop;
-  double get pinLeft;
+
+  /// District slugs the provider covers. There is no distance or map
+  /// position: the backend stores districts, not coordinates (MVP-02).
+  List<String> get districts;
 }
 
 class _TechnicianProvider extends _Provider {
@@ -52,13 +54,9 @@ class _TechnicianProvider extends _Provider {
   @override
   double get rating => value.rating;
   @override
-  String get distance => value.distance;
-  @override
   String get priceLabel => value.priceLabel;
   @override
-  double get pinTop => value.pinTop;
-  @override
-  double get pinLeft => value.pinLeft;
+  List<String> get districts => value.districts;
 }
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -84,6 +82,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     const categories = CercaSeedData.categories;
     final userName = ref.watch(authControllerProvider).value?.user.name.trim().split(' ').first ?? '';
     final selectedCategory = ref.watch(selectedCategoryProvider);
+    final selectedDistrict = ref.watch(selectedDistrictProvider);
     final providersAsync = ref.watch(providersControllerProvider);
     final providersPage = providersAsync.value;
     final List<_Provider> allProviders = providersPage == null
@@ -170,6 +169,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
+                        _DistrictFilter(
+                          district: selectedDistrict,
+                          onPick: () async {
+                            final picked = await showDistrictPicker(context, selected: selectedDistrict);
+                            if (picked != null) ref.read(selectedDistrictProvider.notifier).select(picked);
+                          },
+                          onClear: () => ref.read(selectedDistrictProvider.notifier).clear(),
+                        ),
+                        const SizedBox(height: 12),
                         if (providersAsync.isLoading)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 40),
@@ -184,14 +192,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           )
                         else ...[
-                          _MapPreview(providers: providers, onSelect: (p) => _select(context, controller, p)),
+                          const _MapPreview(),
                           const SizedBox(height: 18),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Técnicos cerca de ti',
-                                style: CercaText.sora(fontSize: 15, fontWeight: FontWeight.w600),
+                              Flexible(
+                                child: Text(
+                                  selectedDistrict == null
+                                      ? 'Técnicos verificados'
+                                      : 'Atienden en ${CercaSeedData.districtLabel(selectedDistrict)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CercaText.sora(fontSize: 15, fontWeight: FontWeight.w600),
+                                ),
                               ),
                               InkWell(
                                 onTap: () => _showAllProviders(context, controller),
@@ -219,7 +232,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           const SizedBox(height: 10),
                           if (providers.isEmpty)
-                            _EmptySearch(query: _query)
+                            _EmptySearch(query: _query, district: selectedDistrict)
                           else
                             for (final p in providers)
                               _ProviderRow(provider: p, onTap: () => _select(context, controller, p)),
@@ -278,6 +291,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         providers: _loadAllProviders(),
         onSelect: (provider) {
           ref.read(selectedCategoryProvider.notifier).clear();
+          ref.read(selectedDistrictProvider.notifier).clear();
           Navigator.of(sheetContext).pop();
           _select(context, controller, provider);
         },
@@ -412,9 +426,10 @@ class _AllProvidersSheet extends StatelessWidget {
 }
 
 class _EmptySearch extends StatelessWidget {
-  const _EmptySearch({required this.query});
+  const _EmptySearch({required this.query, this.district});
 
   final String query;
+  final String? district;
 
   @override
   Widget build(BuildContext context) {
@@ -431,15 +446,19 @@ class _EmptySearch extends StatelessWidget {
           const Icon(Icons.search_off_rounded, color: AppColors.cercaTextSecondary, size: 28),
           const SizedBox(height: 8),
           Text(
-            query.trim().isEmpty
-                ? 'No hay técnicos disponibles en esta especialidad.'
-                : 'No encontramos resultados para “${query.trim()}”.',
+            query.trim().isNotEmpty
+                ? 'No encontramos resultados para “${query.trim()}”.'
+                : district != null
+                    ? 'Aún no hay técnicos verificados que atiendan en ${CercaSeedData.districtLabel(district)}.'
+                    : 'No hay técnicos disponibles en esta especialidad.',
             textAlign: TextAlign.center,
             style: CercaText.sora(fontSize: 12.5, color: AppColors.cercaTextSecondary),
           ),
           const SizedBox(height: 4),
           Text(
-            'Prueba con el oficio o describe el problema con menos palabras.',
+            district != null && query.trim().isEmpty
+                ? 'Prueba con otro distrito cercano o publica una licitación.'
+                : 'Prueba con el oficio o describe el problema con menos palabras.',
             textAlign: TextAlign.center,
             style: CercaText.sora(fontSize: 11, color: AppColors.cercaTextMuted),
           ),
@@ -510,10 +529,11 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
+/// A map of where the person is. Technicians are not on it: the backend
+/// knows which districts they cover, not where they are, and the pins it
+/// used to show were placeholders (docs/qa/vacios-mvp.md, MVP-02).
 class _MapPreview extends StatefulWidget {
-  const _MapPreview({required this.providers, required this.onSelect});
-  final List<_Provider> providers;
-  final void Function(_Provider) onSelect;
+  const _MapPreview();
 
   @override
   State<_MapPreview> createState() => _MapPreviewState();
@@ -521,16 +541,6 @@ class _MapPreview extends StatefulWidget {
 
 class _MapPreviewState extends State<_MapPreview> {
   static const _limaCenter = LatLng(-12.075, -77.045);
-
-  // Demo locations placed on urban land in Lima. The backend stores no
-  // coordinates yet, so these are placeholders until real locations land
-  // (docs/qa/vacios-mvp.md, MVP-02).
-  static const _technicianLocations = <int, LatLng>{
-    1: LatLng(-12.1219, -77.0305), // Miraflores
-    2: LatLng(-12.1072, -76.9990), // San Borja
-    3: LatLng(-12.0750, -77.0450), // Jesús María
-    4: LatLng(-12.1450, -76.9910), // Santiago de Surco
-  };
 
   LatLng? _userLocation;
 
@@ -582,7 +592,7 @@ class _MapPreviewState extends State<_MapPreview> {
         return;
       }
       if (mounted) setState(() => _locationBlock = null);
-      // Neighbourhood-level accuracy is plenty for "0.6 km de ti", and unlike
+      // Neighbourhood-level accuracy is plenty to center the map, and unlike
       // `high` it doesn't trigger Google's extra "Location Accuracy" prompt.
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
@@ -591,23 +601,15 @@ class _MapPreviewState extends State<_MapPreview> {
         setState(() => _userLocation = LatLng(position.latitude, position.longitude));
       }
     } catch (_) {
-      // The map and the example technicians remain useful without GPS.
+      // The map still shows Lima without GPS.
     }
   }
-
-  LatLng _providerLocation(_Provider provider) =>
-      _technicianLocations[provider.id] ?? _limaCenter;
 
   void _openFullMap() {
     // Root navigator: full screen, above the Inicio/Cuenta bottom bar.
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
-        builder: (_) => _FullMapScreen(
-          providers: widget.providers,
-          userLocation: _userLocation,
-          locate: _providerLocation,
-          onSelect: widget.onSelect,
-        ),
+        builder: (_) => _FullMapScreen(userLocation: _userLocation),
       ),
     );
   }
@@ -615,19 +617,16 @@ class _MapPreviewState extends State<_MapPreview> {
   @override
   Widget build(BuildContext context) {
     // The preview doesn't pan or zoom: inside the page's scroll view a drag
-    // on it has to scroll the page, not move the map. Pins stay tappable and
-    // the full, interactive map is one tap away.
+    // on it has to scroll the page, not move the map. The full, interactive
+    // map is one tap away.
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: 180,
         child: Stack(
           children: [
-            _ProvidersMap(
-              providers: widget.providers,
+            _LocationMap(
               userLocation: _userLocation,
-              locate: _providerLocation,
-              onSelect: widget.onSelect,
               interactive: false,
               onTapMap: _openFullMap,
             ),
@@ -703,29 +702,26 @@ class _UseLocationChip extends StatelessWidget {
   }
 }
 
-class _ProvidersMap extends StatelessWidget {
-  const _ProvidersMap({
-    required this.providers,
+class _LocationMap extends StatelessWidget {
+  const _LocationMap({
     required this.userLocation,
-    required this.locate,
-    required this.onSelect,
     required this.interactive,
     this.onTapMap,
   });
 
-  final List<_Provider> providers;
   final LatLng? userLocation;
-  final LatLng Function(_Provider) locate;
-  final void Function(_Provider) onSelect;
   final bool interactive;
   final VoidCallback? onTapMap;
 
   @override
   Widget build(BuildContext context) {
     return FlutterMap(
+      // Rebuilt when the fix arrives, so the map opens on the person
+      // rather than on central Lima.
+      key: ValueKey(userLocation),
       options: MapOptions(
-        initialCenter: _MapPreviewState._limaCenter,
-        initialZoom: 11.5,
+        initialCenter: userLocation ?? _MapPreviewState._limaCenter,
+        initialZoom: userLocation == null ? 11.5 : 14,
         minZoom: 9,
         maxZoom: 18,
         interactionOptions: InteractionOptions(
@@ -738,9 +734,9 @@ class _ProvidersMap extends StatelessWidget {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.salvador.cerca',
         ),
-        MarkerLayer(
-          markers: [
-            if (userLocation != null)
+        if (userLocation != null)
+          MarkerLayer(
+            markers: [
               Marker(
                 point: userLocation!,
                 width: 42,
@@ -763,53 +759,8 @@ class _ProvidersMap extends StatelessWidget {
                   ),
                 ),
               ),
-            for (final provider in providers)
-              Marker(
-                point: locate(provider),
-                width: 42,
-                height: 46,
-                child: InkWell(
-                  onTap: () => onSelect(provider),
-                  customBorder: const CircleBorder(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.cercaPrimary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 7,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          provider.mono,
-                          style: CercaText.sora(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 3,
-                        height: 8,
-                        color: AppColors.cercaPrimary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+            ],
+          ),
         RichAttributionWidget(
           attributions: const [
             TextSourceAttribution('OpenStreetMap contributors'),
@@ -821,33 +772,16 @@ class _ProvidersMap extends StatelessWidget {
 }
 
 class _FullMapScreen extends StatelessWidget {
-  const _FullMapScreen({
-    required this.providers,
-    required this.userLocation,
-    required this.locate,
-    required this.onSelect,
-  });
+  const _FullMapScreen({required this.userLocation});
 
-  final List<_Provider> providers;
   final LatLng? userLocation;
-  final LatLng Function(_Provider) locate;
-  final void Function(_Provider) onSelect;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          _ProvidersMap(
-            providers: providers,
-            userLocation: userLocation,
-            locate: locate,
-            interactive: true,
-            onSelect: (provider) {
-              Navigator.of(context).pop();
-              onSelect(provider);
-            },
-          ),
+          _LocationMap(userLocation: userLocation, interactive: true),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -904,7 +838,8 @@ class _ProviderRow extends StatelessWidget {
                     TextSpan(
                       style: CercaText.sora(fontSize: 12, color: AppColors.cercaTextSecondary),
                       children: [
-                        TextSpan(text: '${provider.oficio} · ${provider.distance} · '),
+                        TextSpan(text: [provider.oficio, ?_districtSummary(provider.districts)].join(' · ')),
+                        const TextSpan(text: ' · '),
                         TextSpan(text: '★', style: CercaText.sora(fontSize: 12, color: AppColors.cercaStar)),
                         TextSpan(text: ' ${provider.rating}'),
                       ],
@@ -916,6 +851,51 @@ class _ProviderRow extends StatelessWidget {
             Text(provider.priceLabel, style: CercaText.sora(fontSize: 12.5, fontWeight: FontWeight.w600)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Miraflores", "Miraflores y Barranco" or "Miraflores +3", for a row that
+/// has room for one line. `null` when the provider has not listed any.
+String? _districtSummary(List<String> districts) {
+  if (districts.isEmpty) return null;
+  final first = CercaSeedData.districtLabel(districts.first)!;
+  return switch (districts.length) {
+    1 => first,
+    2 => '$first y ${CercaSeedData.districtLabel(districts[1])}',
+    _ => '$first +${districts.length - 1}',
+  };
+}
+
+/// "En qué distrito" filter for the provider list. Set from the request
+/// form, or picked here; cleared with its ×.
+class _DistrictFilter extends StatelessWidget {
+  const _DistrictFilter({required this.district, required this.onPick, required this.onClear});
+
+  final String? district;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = CercaSeedData.districtLabel(district);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InputChip(
+        avatar: const Icon(Icons.location_on_outlined, size: 18, color: AppColors.cercaPrimary),
+        label: Text(
+          label ?? 'Elegir distrito',
+          style: CercaText.sora(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.cercaPrimary),
+        ),
+        selected: label != null,
+        showCheckmark: false,
+        selectedColor: AppColors.cercaSurfaceTint,
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: AppColors.cercaBorder),
+        onPressed: onPick,
+        onDeleted: label == null ? null : onClear,
+        deleteButtonTooltipMessage: 'Quitar distrito',
       ),
     );
   }

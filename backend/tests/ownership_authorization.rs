@@ -124,6 +124,8 @@ async fn bidding_job_with_chosen_technician(pool: &PgPool) -> JobFixture {
             title: Some("Fuga".to_string()),
             address: Some("Calle 1".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();

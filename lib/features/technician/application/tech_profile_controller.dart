@@ -18,6 +18,7 @@ class TechProfileController extends _$TechProfileController {
     required int coverageKm,
     required List<String> availableDays,
     required List<String> categories,
+    required List<String> districts,
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -27,6 +28,7 @@ class TechProfileController extends _$TechProfileController {
             coverageKm: coverageKm,
             availableDays: availableDays,
             categories: categories,
+            districts: districts,
           );
       return ref.read(technicianRepositoryProvider).getMyProfile();
     });

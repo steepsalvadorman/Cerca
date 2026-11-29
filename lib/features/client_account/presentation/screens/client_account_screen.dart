@@ -7,6 +7,7 @@ import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/application/cerca_format.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_header.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../client/application/client_account_controller.dart';
@@ -25,7 +26,7 @@ class ClientAccountScreen extends ConsumerWidget {
     if (result == null) return;
     await ref
         .read(clientAccountControllerProvider.notifier)
-        .addAddress(label: result.label, detail: result.detail);
+        .addAddress(label: result.label, detail: result.detail, district: result.district);
     if (!context.mounted) return;
     _showErrorIfAny(context, ref);
   }
@@ -180,7 +181,10 @@ class ClientAccountScreen extends ConsumerWidget {
                       )
                     else ...[
                       for (final address in account?.addresses ?? const [])
-                        _InfoRow(title: address.label, detail: address.detail),
+                        _InfoRow(
+                          title: address.label,
+                          detail: [address.detail, ?CercaSeedData.districtLabel(address.district)].join(' · '),
+                        ),
                       InkWell(
                         onTap: () => _addAddress(context, ref),
                         borderRadius: BorderRadius.circular(12),

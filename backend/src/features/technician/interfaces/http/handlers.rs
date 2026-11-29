@@ -10,7 +10,8 @@ use crate::features::technician::application::{
     SaveTechnicianProfileUseCase,
 };
 use crate::features::technician::domain::TechnicianError;
-use crate::shared::AppError;
+use crate::shared::catalog::{DISTRICTS, TRADE_CATEGORIES};
+use crate::shared::{validation, AppError};
 use crate::state::AppState;
 
 use super::dto::{
@@ -19,16 +20,25 @@ use super::dto::{
 };
 
 #[derive(Deserialize)]
-pub struct CategoryQuery {
+pub struct ProvidersQuery {
     category: Option<String>,
+    district: Option<String>,
 }
 
 pub async fn get_providers(
     State(state): State<AppState>,
-    Query(query): Query<CategoryQuery>,
+    Query(query): Query<ProvidersQuery>,
 ) -> Result<Json<ListProvidersResponse>, AppError> {
     let use_case = GetProvidersUseCase::new(state.technician_repository.clone());
-    let output = use_case.execute(query.category).await?;
+    // An unknown slug is a 422, not an empty list: a typo in the app
+    // would otherwise look exactly like "nobody works there".
+    if let Some(category) = query.category.as_deref() {
+        validation::one_of("category", category, &TRADE_CATEGORIES)?;
+    }
+    if let Some(district) = query.district.as_deref() {
+        validation::one_of("district", district, &DISTRICTS)?;
+    }
+    let output = use_case.execute(query.category, query.district).await?;
 
     Ok(Json(ListProvidersResponse {
         technicians: output.technicians.into_iter().map(Into::into).collect(),
@@ -69,6 +79,7 @@ pub async fn save_profile(
             coverage_km: body.coverage_km,
             available_days: body.available_days,
             categories: body.categories,
+            districts: body.districts,
         })
         .await?;
 

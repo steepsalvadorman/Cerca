@@ -71,6 +71,12 @@ pub struct JobRequest {
     pub rating: Option<i32>,
     pub title: Option<String>,
     pub address: Option<String>,
+    /// The trade asked for, a slug from `shared::catalog::TRADE_CATEGORIES`.
+    /// `None` only on jobs created before migration 0020.
+    pub category: Option<String>,
+    /// Where the job happens, a slug from `shared::catalog::DISTRICTS`.
+    /// `None` only on jobs created before migration 0020.
+    pub district: Option<String>,
     pub comment: Option<String>,
     /// Set exactly when `status` is `Cancelled`; a CHECK constraint in
     /// migration 0012 enforces that correspondence.
@@ -125,6 +131,8 @@ impl JobRequest {
             rating: None,
             title,
             address,
+            category: None,
+            district: None,
             comment: None,
             cancelled_at: None,
             cancelled_by: None,
@@ -226,6 +234,23 @@ impl JobRequest {
         self.job_kind == "bidding"
             && self.status == JobStatus::Pending
             && self.created_at < now - chrono::Duration::days(ttl_days as i64)
+    }
+
+    /// Whether a technician working in `categories` and covering
+    /// `districts` is someone this job is for (MVP-03).
+    ///
+    /// A job without a category or a district predates migration 0020;
+    /// it carries no information to filter on, so it is open to everyone
+    /// rather than to no one. New jobs always carry both (the API
+    /// requires them), and old open auctions expire within the TTL.
+    ///
+    /// `find_open_bidding_jobs` applies the same rule in SQL; this is the
+    /// copy `submit_offer` checks, because the feed is a convenience and
+    /// the offer is the action.
+    pub fn is_for_area(&self, categories: &[String], districts: &[String]) -> bool {
+        let trade_matches = self.category.as_ref().is_none_or(|c| categories.contains(c));
+        let district_matches = self.district.as_ref().is_none_or(|d| districts.contains(d));
+        trade_matches && district_matches
     }
 
     pub fn advance_timeline(&mut self) -> Result<(), JobError> {

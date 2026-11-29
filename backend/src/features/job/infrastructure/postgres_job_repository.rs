@@ -30,6 +30,8 @@ struct JobRequestRow {
     rating: Option<i32>,
     title: Option<String>,
     address: Option<String>,
+    category: Option<String>,
+    district: Option<String>,
     comment: Option<String>,
     cancelled_at: Option<DateTime<Utc>>,
     cancelled_by: Option<Uuid>,
@@ -61,6 +63,8 @@ impl TryFrom<JobRequestRow> for JobRequest {
             rating: row.rating,
             title: row.title,
             address: row.address,
+            category: row.category,
+            district: row.district,
             comment: row.comment,
             cancelled_at: row.cancelled_at,
             cancelled_by: row.cancelled_by,
@@ -216,8 +220,8 @@ impl PostgresJobRepository {
 impl JobRepository for PostgresJobRepository {
     async fn create_job_request(&self, job: &JobRequest) -> Result<(), JobError> {
         sqlx::query(
-            "INSERT INTO job_requests (id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)",
+            "INSERT INTO job_requests (id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)",
         )
         .bind(job.id)
         .bind(job.client_id)
@@ -236,6 +240,8 @@ impl JobRepository for PostgresJobRepository {
         .bind(job.rating)
         .bind(&job.title)
         .bind(&job.address)
+        .bind(&job.category)
+        .bind(&job.district)
         .bind(&job.comment)
         .bind(job.cancelled_at)
         .bind(job.cancelled_by)
@@ -252,7 +258,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_job_request_by_id(&self, id: Uuid) -> Result<Option<JobRequest>, JobError> {
         let row = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE id = $1",
         )
         .bind(id)
@@ -411,7 +417,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_client_history(&self, client_id: Uuid) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE client_id = $1 ORDER BY created_at DESC",
         )
         .bind(client_id)
@@ -430,7 +436,7 @@ impl JobRepository for PostgresJobRepository {
     async fn find_assigned_jobs(&self, technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests WHERE technician_profile_id = $1 ORDER BY created_at DESC LIMIT 100",
         )
         .bind(technician_profile_id)
@@ -446,18 +452,27 @@ impl JobRepository for PostgresJobRepository {
         Ok(jobs)
     }
 
-    async fn find_open_bidding_jobs(&self, excluding_technician_profile_id: i32) -> Result<Vec<JobRequest>, JobError> {
+    async fn find_open_bidding_jobs(
+        &self,
+        technician_profile_id: i32,
+        categories: &[String],
+        districts: &[String],
+    ) -> Result<Vec<JobRequest>, JobError> {
         let rows = sqlx::query_as::<_, JobRequestRow>(
             "SELECT id, client_id, technician_profile_id, tech_team_id, job_kind, status, timeline_step, \
-             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
+             fee_type, fee_amount, fee_paid, payment_method, payment_done, mobility_included, agreed_price, rating, title, address, category, district, comment, cancelled_at, cancelled_by, cancellation_reason, version, created_at \
              FROM job_requests \
              WHERE job_kind = 'bidding' AND status = 'pending' AND technician_profile_id IS NULL \
              AND created_at > now() - make_interval(days => $2) \
              AND NOT EXISTS (SELECT 1 FROM job_offers jo WHERE jo.job_request_id = job_requests.id AND jo.technician_profile_id = $1) \
+             AND (category IS NULL OR category = ANY($3)) \
+             AND (district IS NULL OR district = ANY($4)) \
              ORDER BY created_at DESC LIMIT 100",
         )
-        .bind(excluding_technician_profile_id)
+        .bind(technician_profile_id)
         .bind(OPEN_AUCTION_TTL_DAYS)
+        .bind(categories)
+        .bind(districts)
         .fetch_all(&self.pool)
         .await
         .map_err(|e| JobError::Repository(e.to_string()))?;

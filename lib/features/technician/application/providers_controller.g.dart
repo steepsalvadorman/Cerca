@@ -123,15 +123,89 @@ abstract class _$SelectedCategory extends $Notifier<String?> {
   }
 }
 
-/// Home screen's technician/team listing (`GET /providers`).
+/// Which district the home screen is limited to, or `null` for all.
+/// Its id matches `technician_profiles.districts` in the backend
+/// (`miraflores`, `san_isidro`, …), and it is set from the request form
+/// so "Contactar directo" lists only technicians who cover the job's
+/// district (docs/qa/vacios-mvp.md, MVP-02).
+
+@ProviderFor(SelectedDistrict)
+final selectedDistrictProvider = SelectedDistrictProvider._();
+
+/// Which district the home screen is limited to, or `null` for all.
+/// Its id matches `technician_profiles.districts` in the backend
+/// (`miraflores`, `san_isidro`, …), and it is set from the request form
+/// so "Contactar directo" lists only technicians who cover the job's
+/// district (docs/qa/vacios-mvp.md, MVP-02).
+final class SelectedDistrictProvider
+    extends $NotifierProvider<SelectedDistrict, String?> {
+  /// Which district the home screen is limited to, or `null` for all.
+  /// Its id matches `technician_profiles.districts` in the backend
+  /// (`miraflores`, `san_isidro`, …), and it is set from the request form
+  /// so "Contactar directo" lists only technicians who cover the job's
+  /// district (docs/qa/vacios-mvp.md, MVP-02).
+  SelectedDistrictProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'selectedDistrictProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$selectedDistrictHash();
+
+  @$internal
+  @override
+  SelectedDistrict create() => SelectedDistrict();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$selectedDistrictHash() => r'7524ccabce76a86667f71dad4f94ac13ee7f93ec';
+
+/// Which district the home screen is limited to, or `null` for all.
+/// Its id matches `technician_profiles.districts` in the backend
+/// (`miraflores`, `san_isidro`, …), and it is set from the request form
+/// so "Contactar directo" lists only technicians who cover the job's
+/// district (docs/qa/vacios-mvp.md, MVP-02).
+
+abstract class _$SelectedDistrict extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Home screen's technician listing (`GET /providers`).
 
 @ProviderFor(ProvidersController)
 final providersControllerProvider = ProvidersControllerProvider._();
 
-/// Home screen's technician/team listing (`GET /providers`).
+/// Home screen's technician listing (`GET /providers`).
 final class ProvidersControllerProvider
     extends $AsyncNotifierProvider<ProvidersController, ProvidersPage> {
-  /// Home screen's technician/team listing (`GET /providers`).
+  /// Home screen's technician listing (`GET /providers`).
   ProvidersControllerProvider._()
     : super(
         from: null,
@@ -152,9 +226,9 @@ final class ProvidersControllerProvider
 }
 
 String _$providersControllerHash() =>
-    r'993c6c879aa5737b3718c6d09e46b253e135e30c';
+    r'52afea78a16ec8173545d75f74d74899c4f2b11a';
 
-/// Home screen's technician/team listing (`GET /providers`).
+/// Home screen's technician listing (`GET /providers`).
 
 abstract class _$ProvidersController extends $AsyncNotifier<ProvidersPage> {
   FutureOr<ProvidersPage> build();

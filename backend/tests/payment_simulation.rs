@@ -121,6 +121,8 @@ async fn bidding_job_ready_to_pay(pool: &PgPool) -> (Uuid, Uuid) {
             title: Some("Fuga".to_string()),
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();

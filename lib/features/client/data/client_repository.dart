@@ -37,9 +37,13 @@ class ClientRepository {
     }
   }
 
-  Future<ClientAddress> addAddress({required String label, required String detail}) async {
+  Future<ClientAddress> addAddress({required String label, required String detail, String? district}) async {
     try {
-      final response = await _dio.post('/client/addresses', data: {'label': label, 'detail': detail});
+      final response = await _dio.post('/client/addresses', data: {
+        'label': label,
+        'detail': detail,
+        'district': ?district,
+      });
       return ClientAddress.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw apiExceptionOf(e);

@@ -87,6 +87,14 @@ impl SubmitOfferUseCase {
             return Err(JobError::InvalidStatusTransition);
         }
 
+        // The feed only lists jobs in the technician's trades and
+        // districts, but the feed is a convenience: an offer by id for a
+        // gas job across the city would otherwise go through, and hold a
+        // credit for up to 14 days (MVP-03).
+        if !job.is_for_area(&profile.categories, &profile.districts) {
+            return Err(JobError::OutsideTechnicianArea);
+        }
+
         // The database enforces this too (UNIQUE in migration 0009); this
         // check is what turns the constraint violation into a clear error
         // instead of a 500.

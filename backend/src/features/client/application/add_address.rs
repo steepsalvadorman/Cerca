@@ -7,6 +7,7 @@ pub struct AddAddressInput {
     pub client_id: Uuid,
     pub label: String,
     pub detail: String,
+    pub district: Option<String>,
 }
 
 pub struct AddAddressUseCase {
@@ -19,7 +20,7 @@ impl AddAddressUseCase {
     }
 
     pub async fn execute(&self, input: AddAddressInput) -> Result<ClientAddress, ClientError> {
-        let address = ClientAddress::new(input.client_id, input.label, input.detail);
+        let address = ClientAddress::new(input.client_id, input.label, input.detail, input.district);
         self.client_repo.add_address(&address).await?;
         Ok(address)
     }

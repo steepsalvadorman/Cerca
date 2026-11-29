@@ -13,10 +13,7 @@ _Technician _$TechnicianFromJson(Map<String, dynamic> json) => _Technician(
   oficio: json['oficio'] as String,
   rating: (json['rating'] as num).toDouble(),
   reviews: (json['reviews'] as num).toInt(),
-  distance: json['distance'] as String,
   priceLabel: json['price_label'] as String,
-  pinTop: (json['pin_top'] as num).toDouble(),
-  pinLeft: (json['pin_left'] as num).toDouble(),
   coverageKm: (json['coverage_km'] as num).toInt(),
   availableDays: (json['available_days'] as List<dynamic>)
       .map((e) => e as String)
@@ -24,6 +21,9 @@ _Technician _$TechnicianFromJson(Map<String, dynamic> json) => _Technician(
   categories: (json['categories'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  districts:
+      (json['districts'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const <String>[],
   isVerified: json['is_verified'] as bool,
 );
 
@@ -35,12 +35,10 @@ Map<String, dynamic> _$TechnicianToJson(_Technician instance) =>
       'oficio': instance.oficio,
       'rating': instance.rating,
       'reviews': instance.reviews,
-      'distance': instance.distance,
       'price_label': instance.priceLabel,
-      'pin_top': instance.pinTop,
-      'pin_left': instance.pinLeft,
       'coverage_km': instance.coverageKm,
       'available_days': instance.availableDays,
       'categories': instance.categories,
+      'districts': instance.districts,
       'is_verified': instance.isVerified,
     };

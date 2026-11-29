@@ -14,13 +14,14 @@ abstract class Technician with _$Technician {
     required String oficio,
     required double rating,
     required int reviews,
-    required String distance,
     required String priceLabel,
-    required double pinTop,
-    required double pinLeft,
     required int coverageKm,
     required List<String> availableDays,
     required List<String> categories,
+    /// District slugs the technician covers (`CercaSeedData.districts`).
+    /// Replaces the old `distance`/`pin_top`/`pin_left`, which were
+    /// placeholders shown as if real (docs/qa/vacios-mvp.md, MVP-02).
+    @Default(<String>[]) List<String> districts,
     required bool isVerified,
   }) = _Technician;
 

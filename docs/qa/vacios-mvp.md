@@ -23,14 +23,36 @@ Todo hallazgo se verificó leyendo el código y cita `archivo:línea`. No se eje
 Suites: backend 170 → **179** pruebas, Flutter 25 → **24** (se quitaron 4 pruebas de los precios
 semilla que ya no existen y se agregaron 3). `flutter analyze` sin avisos y clippy sin avisos nuevos.
 
+### ✅ Semana 2 (aplicada y probada): zona por distrito
+
+Se tomó la decisión n.º 8: **distritos** para el MVP. El catálogo está en `backend/src/shared/catalog.rs`
+(43 distritos de Lima Metropolitana y 7 del Callao) y la app tiene la misma lista en `CercaSeedData`.
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **MVP-02** | La migración `0020` agrega `districts[]` al perfil del técnico, `district` a la dirección y `category` y `district` al trabajo. `POST /jobs` exige especialidad y distrito del catálogo en directos y licitaciones (422 si faltan o no existen). `/providers?district=` lista solo a quienes atienden ese distrito. Se retiraron `distance`, `pin_top` y `pin_left` de la API y de la app: el mapa del Home ya no muestra pines inventados, solo la ubicación del usuario. El técnico elige sus distritos en "Mi perfil" (reemplaza el radio en km, que ninguna consulta usaba); la dirección detecta el distrito desde el mapa | `tests/category_and_district.rs` (14 pruebas) y `test/district_test.dart`, que además compara la lista de la app con la del backend |
+| **MVP-03** | El feed de licitaciones filtra por `category = ANY(categorías)` y `district = ANY(distritos)` del técnico. `submit_offer` aplica la misma regla en el servidor (`OutsideTechnicianArea`, 403) y no reserva crédito. La oferta abierta muestra el distrito, pero no la dirección (GAP-18 sigue cerrado) | Mismas pruebas |
+
+Suites: backend 179 → **196** pruebas, Flutter 24 → **35**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Decisiones y límites de esta entrega:
+
+- **Trabajos antiguos.** Los creados antes de la `0020` no tienen categoría ni distrito; el feed los trata
+  como abiertos a todos (no hay con qué filtrarlos) y vencen solos en 14 días.
+- **Técnicos ya registrados** quedan con `districts = {}` y no ven licitaciones hasta guardar su perfil.
+  `save_profile` exige al menos un distrito.
+- **Directos.** Se guarda el distrito, pero no se exige que el técnico lo atienda: el cliente puede conocer
+  a alguien que va más lejos. La app avisa cuando el distrito no está en la lista del técnico.
+- **Pendiente de limpieza.** `coverage_km` se sigue aceptando y guardando sin uso, y las columnas
+  `distance`, `pin_top` y `pin_left` siguen en la tabla (con valor por defecto) hasta una migración de
+  limpieza.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y
   `.github/workflows/deploy-backend.yml`, y `render.yaml` se eliminó). Falta crear las cuentas, cargar
   los secretos y hacer el primer despliegue: ver `DEPLOYMENT_PENDING.md`.
-- **Pines del mapa.** El Home sigue ubicando a los técnicos con ids 1-4 en coordenadas de ejemplo, y al
-  resto en el centro de Lima. Se reemplazan con MVP-02 (semana 2), porque el backend aún no guarda
-  ubicaciones.
 - **`activeJobController.payFee` y `POST /jobs/{id}/pay`** ya no los llama ninguna pantalla. Se retiran
   con MVP-19.
 
@@ -361,7 +383,7 @@ Cada una cambia el diseño. Las marcadas ✅ ya se tomaron en el código desde s
 | 5 | ¿Se cobra un crédito por **ganar** o por **ofertar**? | ✅ Por ganar | Mantener: el técnico solo paga cuando hay trabajo |
 | 6 | ¿El técnico puede retirarse? ¿Con qué costo? | ❌ Abierta | Sí, sin reembolso del crédito y con conteo de abandonos (MVP-09) |
 | 7 | ¿Se lanza el modo Proyecto? | ❌ Abierta | **No**. Ocultarlo (MVP-04) |
-| 8 | ¿Zona por GPS o por distrito? | ❌ Abierta | Distritos de Lima para el MVP y GPS después (MVP-02) |
+| 8 | ¿Zona por GPS o por distrito? | ✅ Distrito (semana 2) | Distritos de Lima para el MVP y GPS después (MVP-02) |
 | 9 | ¿En qué ciudad o distritos se lanza? | ❌ Abierta | Empezar con 5-8 distritos contiguos para asegurar oferta suficiente |
 | 10 | ¿El pago del trabajo (cliente → técnico) pasa por Cerca? | ✅ No, es directo (efectivo o Yape) | Mantener, y dejarlo claro en los términos: Cerca no responde por ese pago |
 | 11 | ¿Se pide teléfono? | ❌ No se pide | Sí, al menos al técnico (soporte, WhatsApp, Yape) |

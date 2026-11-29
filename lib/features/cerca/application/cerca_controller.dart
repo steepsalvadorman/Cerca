@@ -41,6 +41,8 @@ class CercaController extends _$CercaController {
 
   void setCoverageKm(int km) => state = state.copyWith(coverageKm: km);
 
+  void setTechDistricts(Set<String> districts) => state = state.copyWith(techDistricts: {...districts});
+
   void toggleDay(String day) {
     final next = {...state.availableDays};
     if (!next.remove(day)) next.add(day);

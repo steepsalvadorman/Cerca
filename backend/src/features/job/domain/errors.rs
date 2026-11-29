@@ -38,6 +38,12 @@ pub enum JobError {
     #[error("los proyectos todavía no están disponibles")]
     ProjectsUnavailable,
 
+    /// The job is for a trade the technician does not work in, or in a
+    /// district they do not cover (MVP-03). The feed already hides it;
+    /// this is the server refusing the offer anyway.
+    #[error("este trabajo no es de tu especialidad o de los distritos que atiendes")]
+    OutsideTechnicianArea,
+
     /// Another request changed this job between our read and our write.
     ///
     /// Distinct from `InvalidStatusTransition` on purpose: the transition

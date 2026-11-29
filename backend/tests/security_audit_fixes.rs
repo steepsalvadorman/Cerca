@@ -62,8 +62,8 @@ async fn user(pool: &PgPool, role: &str) -> Uuid {
 async fn technician(pool: &PgPool) -> (Uuid, i32) {
     let user_id = user(pool, "technician").await;
     let (id,): (i32,) = sqlx::query_as(
-        "INSERT INTO technician_profiles (user_id, oficio, pin_top, pin_left, is_verified) \
-         VALUES ($1, 'Gasfitero', 0.5, 0.5, TRUE) RETURNING id",
+        "INSERT INTO technician_profiles (user_id, oficio, categories, districts, is_verified) \
+         VALUES ($1, 'Gasfitero', ARRAY['gasfiteria'], ARRAY['miraflores'], TRUE) RETURNING id",
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -98,8 +98,19 @@ async fn call(pool: &PgPool, who: Uuid, role: Role, method: &str, uri: &str, bod
     call_with(state_with(pool.clone(), Arc::new(FakePaymentGateway)), who, role, method, uri, body).await
 }
 
+/// Every job these fixtures create is a plumbing job in Miraflores, the
+/// trade and district the fixture technician covers. The tests here are
+/// about credits and ownership, not about matching, so the body only
+/// spells out what each test is about.
+fn in_fixture_area(body: &str) -> String {
+    let mut json: serde_json::Value = serde_json::from_str(body).unwrap();
+    json["category"] = "gasfiteria".into();
+    json["district"] = "miraflores".into();
+    json.to_string()
+}
+
 async fn create_job(pool: &PgPool, client: Uuid, body: &str) -> Uuid {
-    let (status, json) = call(pool, client, Role::Client, "POST", "/jobs", Some(body.to_string())).await;
+    let (status, json) = call(pool, client, Role::Client, "POST", "/jobs", Some(in_fixture_area(body))).await;
     assert_eq!(status, StatusCode::CREATED, "{json}");
     json["id"].as_str().unwrap().parse().unwrap()
 }
@@ -280,7 +291,7 @@ async fn a_client_cannot_hold_unlimited_open_jobs(pool: PgPool) {
     for _ in 0..MAX_OPEN_JOBS_PER_CLIENT {
         create_job(&pool, client, r#"{"job_kind":"bidding","title":"x"}"#).await;
     }
-    let (s, _) = call(&pool, client, Role::Client, "POST", "/jobs", Some(r#"{"job_kind":"bidding","title":"x"}"#.into())).await;
+    let (s, _) = call(&pool, client, Role::Client, "POST", "/jobs", Some(in_fixture_area(r#"{"job_kind":"bidding","title":"x"}"#))).await;
     assert_eq!(s, StatusCode::TOO_MANY_REQUESTS);
 }
 

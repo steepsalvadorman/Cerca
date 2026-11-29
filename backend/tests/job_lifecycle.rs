@@ -58,6 +58,8 @@ async fn creating_a_job_computes_the_fee_server_side(pool: PgPool) {
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -90,6 +92,8 @@ async fn creating_a_job_rejects_incompatible_provider_assignments(pool: PgPool) 
                 title: None,
                 address: None,
                 mobility_included: None,
+                category: None,
+                district: None,
             })
             .await;
         assert!(result.is_err(), "{kind} accepted an incompatible provider assignment");
@@ -114,6 +118,8 @@ async fn choosing_an_offer_assigns_the_technician_and_records_the_price(pool: Pg
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -161,6 +167,8 @@ async fn paying_the_fee_activates_the_job_and_advancing_completes_it(pool: PgPoo
             title: Some("Fuga de agua".to_string()),
             address: Some("Av. Siempre Viva 123".to_string()),
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -211,6 +219,8 @@ async fn a_technician_not_assigned_to_a_job_cannot_advance_it(pool: PgPool) {
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -246,6 +256,8 @@ async fn rating_a_job_updates_the_technicians_average(pool: PgPool) {
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -294,6 +306,8 @@ async fn picking_an_offer_starts_the_job_and_debits_the_winner_one_credit(pool: 
             title: None,
             address: None,
             mobility_included: None,
+            category: None,
+            district: None,
         })
         .await
         .unwrap();
@@ -357,6 +371,8 @@ async fn a_technician_without_free_credits_cannot_bid(pool: PgPool) {
                 title: None,
                 address: None,
                 mobility_included: None,
+                category: None,
+                district: None,
             })
             .await
             .unwrap();

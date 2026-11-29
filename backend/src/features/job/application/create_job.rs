@@ -14,6 +14,12 @@ pub struct CreateJobInput {
     pub job_kind: String, // "direct", "bidding", "project"
     pub title: Option<String>,
     pub address: Option<String>,
+    /// Required for direct and bidding jobs by the HTTP layer
+    /// (`CreateJobRequest::validate`), which also checks both against the
+    /// catalog. Optional here so the use case can still build the
+    /// legacy shape.
+    pub category: Option<String>,
+    pub district: Option<String>,
     pub mobility_included: Option<bool>,
 }
 
@@ -76,7 +82,7 @@ impl CreateJobUseCase {
         // fee type matches the job kind
         let fee_type = input.job_kind.clone();
 
-        let job = JobRequest::new(
+        let mut job = JobRequest::new(
             input.client_id,
             input.technician_profile_id,
             input.tech_team_id,
@@ -86,6 +92,8 @@ impl CreateJobUseCase {
             input.address,
             input.mobility_included.unwrap_or(true),
         );
+        job.category = input.category;
+        job.district = input.district;
 
         self.job_repo.create_job_request(&job).await?;
         Ok(job)

@@ -118,6 +118,8 @@ fn direct_job(client_id: Uuid, technician_profile_id: i32) -> CreateJobInput {
         title: Some("Fuga de agua".to_string()),
         address: Some("Av. Arequipa 123".to_string()),
         mobility_included: None,
+        category: None,
+        district: None,
     }
 }
 
@@ -149,6 +151,8 @@ async fn a_project_job_cannot_be_created(pool: PgPool) {
             title: Some("Piscina".to_string()),
             address: Some("Av. Arequipa 123".to_string()),
             mobility_included: Some(true),
+            category: None,
+            district: None,
         })
         .await;
 

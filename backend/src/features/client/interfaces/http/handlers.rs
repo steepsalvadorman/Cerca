@@ -56,6 +56,7 @@ pub async fn add_address(
             client_id: current_user.user_id,
             label: body.label,
             detail: body.detail,
+            district: body.district,
         })
         .await?;
     Ok((StatusCode::CREATED, Json(AddressResponse::from(address))))

@@ -87,7 +87,7 @@ final class ClientAccountControllerProvider
 }
 
 String _$clientAccountControllerHash() =>
-    r'df7582d137a26c0f23300d8ef7fa01017fa04c95';
+    r'8a98522fa0af6c8d0b3dead62267773a05b505ae';
 
 /// Backs `client_account_screen`: the caller's saved addresses and
 /// payment methods (`GET/POST /client/addresses`, `/client/payment-methods`).

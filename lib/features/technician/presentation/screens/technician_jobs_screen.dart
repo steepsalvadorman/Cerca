@@ -6,6 +6,7 @@ import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../credits/application/credits_controller.dart';
+import '../../../cerca/application/cerca_seed_data.dart';
 import '../../../cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../../job_request/application/job_session_controller.dart';
 import '../../../job_request/application/technician_jobs_controller.dart';
@@ -148,8 +149,13 @@ class _JobCard extends StatelessWidget {
                 children: [
                   Text(job.title?.isNotEmpty == true ? job.title! : job.kindLabel, style: CercaText.sora(fontSize: 13, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
+                  // An open auction comes without the address (it waits
+                  // until the client picks an offer), but with its
+                  // district, which is what decides whether to bid.
                   Text(
-                    job.address?.isNotEmpty == true ? job.address! : job.kindLabel,
+                    job.address?.isNotEmpty == true
+                        ? job.address!
+                        : CercaSeedData.districtLabel(job.district) ?? job.kindLabel,
                     style: CercaText.sora(fontSize: 11.5, color: AppColors.cercaTextSecondary),
                   ),
                 ],
