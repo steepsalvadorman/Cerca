@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
+use crate::features::account::domain::AccountRepository;
 use crate::features::auth::application::{IdentityVerifier, PasswordHasher, TokenService};
+use crate::shared::email::EmailSender;
 use crate::features::auth::domain::UserRepository;
 use crate::features::technician::application::ObjectStorage;
 use crate::features::technician::domain::TechnicianRepository;
@@ -34,4 +36,10 @@ pub struct AppState {
     pub device_token_repository: Arc<dyn DeviceTokenRepository>,
     /// `UnconfiguredPushSender` until `FCM_SERVICE_ACCOUNT_JSON` is set.
     pub push_sender: Arc<dyn PushSender>,
+    pub account_repository: Arc<dyn AccountRepository>,
+    /// Resend in production; `LogEmailSender` in local development.
+    pub email_sender: Arc<dyn EmailSender>,
+    pub complaint_repository: Arc<dyn crate::features::legal::complaints::ComplaintRepository>,
+    /// Team inbox for Libro de Reclamaciones copies (`COMPLAINTS_INBOX`).
+    pub complaints_inbox: Option<String>,
 }

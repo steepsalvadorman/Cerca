@@ -6,6 +6,7 @@ use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 
+use crate::features::account::interfaces::http::account_routes;
 use crate::features::auth::interfaces::http::auth_routes;
 use crate::features::auth::interfaces::http::routes::GENERAL_REQUESTS_PER_MINUTE;
 use crate::features::technician::interfaces::http::technician_routes;
@@ -61,6 +62,7 @@ pub fn app_router(state: AppState, cors_allowed_origins: &[String]) -> Router {
     Router::new()
         .route("/health", get(health))
         .merge(auth_routes())
+        .merge(account_routes())
         .merge(technician_routes())
         .merge(client_routes())
         .merge(credit_routes())
@@ -68,6 +70,8 @@ pub fn app_router(state: AppState, cors_allowed_origins: &[String]) -> Router {
         .merge(chat_routes())
         .merge(tracking_routes())
         .merge(notification_routes())
+        .merge(crate::features::legal::pages::legal_routes())
+        .merge(crate::features::legal::complaints::complaint_routes())
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer(cors_allowed_origins))
         // Reject an oversized body before any handler reads it. Layer

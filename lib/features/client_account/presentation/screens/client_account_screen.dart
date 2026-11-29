@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../account/presentation/account_settings_section.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../../cerca/application/cerca_format.dart';
 import '../../../cerca/application/cerca_seed_data.dart';
@@ -274,6 +275,8 @@ class ClientAccountScreen extends ConsumerWidget {
                     else
                       for (final job in history)
                         _HistoryRow(job: job, providersPage: providersPage),
+                    const SizedBox(height: 20),
+                    const AccountSettingsSection(),
                     const SizedBox(height: 10),
                     Center(
                       child: InkWell(

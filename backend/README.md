@@ -61,6 +61,8 @@ they never touch your development data.
 | `S3_*` | no | Document uploads answer 503 until these are set; everything else works |
 | `GOOGLE_CLIENT_IDS` | no | Comma-separated OAuth client ids allowed in a Google ID token's `aud`. `/auth/google` answers 503 until set; everything else works |
 | `FCM_SERVICE_ACCOUNT_JSON` | no (required in production) | The whole Firebase service account key file (Firebase console → Project settings → Service accounts → Generate new private key). Unset means push notifications are off; set but invalid stops the server at startup |
+| `RESEND_API_KEY`, `EMAIL_FROM` | no (required in production) | Resend key and a sender on a verified domain. Password reset, email verification and complaint copies. Unset in development: emails are written to the log; in production the server refuses to start |
+| `COMPLAINTS_INBOX` | no (required in production) | Team inbox that receives every Libro de Reclamaciones sheet |
 | `PAYMENTS_MODE` | no | `culqi` charges for real and needs `CULQI_SECRET_KEY` and `CULQI_PUBLIC_KEY`. `fake` simulates every charge (dev only: the server **refuses to boot** with it under `APP_ENV=production`). Unset means payments answer 503 |
 | `CULQI_SECRET_KEY`, `CULQI_PUBLIC_KEY` | with `culqi` | From the Culqi panel. Test keys (`sk_test_…`) are refused in production |
 | `TRUSTED_PROXY_HOPS` | no | Proxies in front of the server that append to `X-Forwarded-For`. Fly.io: `1`. `0` (default) trusts no forwarded header |
@@ -131,7 +133,10 @@ fly secrets set --app <app-name> --stage \
   S3_ACCESS_KEY_ID='…' \
   S3_SECRET_ACCESS_KEY='…' \
   S3_BUCKET='<bucket>' \
-  FCM_SERVICE_ACCOUNT_JSON="$(cat firebase-service-account.json)"
+  FCM_SERVICE_ACCOUNT_JSON="$(cat firebase-service-account.json)" \
+  RESEND_API_KEY='re_…' \
+  EMAIL_FROM='Cerca <no-responder@tu-dominio.pe>' \
+  COMPLAINTS_INBOX='reclamos@tu-dominio.pe'
 
 fly deploy --app <app-name>
 fly scale count 1 --app <app-name>   # exactly one machine, see fly.toml

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/account/presentation/account_settings_section.dart';
+import '../../features/auth/application/auth_controller.dart';
 import '../../features/cerca/presentation/widgets/cerca_text_styles.dart';
 import '../../features/chat/application/chat_controller.dart';
 import '../../features/chat/presentation/screens/chats_screen.dart';
@@ -39,8 +41,11 @@ class AppShell extends ConsumerWidget {
     // Watching this keeps the inbox polling from any tab, so the badge
     // shows up without having to open "Mensajes" first.
     final unreadChats = ref.watch(chatUnreadTotalProvider);
+    // An account that has not accepted the current terms (created before
+    // they existed) is asked before anything else (MVP-06).
+    final needsTerms = ref.watch(authControllerProvider).value?.user.needsTerms ?? false;
     return Scaffold(
-      body: navigationShell,
+      body: needsTerms ? const TermsPrompt() : navigationShell,
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: Colors.white,

@@ -13,6 +13,12 @@ abstract class AuthUser with _$AuthUser {
     required String name,
     required String role, // "client" | "technician"
     required DateTime createdAt,
+    /// From `GET /me` only; `null` in a sign-in response, which does not
+    /// read the account's status.
+    bool? emailVerified,
+    /// True when the account has not accepted the current terms (created
+    /// before they existed). The app asks before going on (MVP-06).
+    bool? needsTerms,
   }) = _AuthUser;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => _$AuthUserFromJson(json);

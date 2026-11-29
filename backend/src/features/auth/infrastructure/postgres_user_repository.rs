@@ -4,7 +4,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::features::auth::domain::{
-    AuthError, Email, IdentityProvider, PasswordHash, Role, User, UserRepository,
+    AuthError, Email, IdentityProvider, PasswordHash, Role, SessionStatus, User, UserRepository,
 };
 
 /// Raw shape of the `users` row. Kept private and separate from the
@@ -138,5 +138,41 @@ impl UserRepository for PostgresUserRepository {
             .map_err(|e| AuthError::Repository(e.to_string()))?;
 
         Ok(count.0)
+    }
+
+    async fn record_terms_acceptance(&self, user_id: Uuid, version: &str) -> Result<(), AuthError> {
+        sqlx::query("UPDATE users SET terms_version = $2, terms_accepted_at = now() WHERE id = $1")
+            .bind(user_id)
+            .bind(version)
+            .execute(&self.pool)
+            .await
+            .map_err(|e| AuthError::Repository(e.to_string()))?;
+        Ok(())
+    }
+
+    async fn mark_email_verified(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query("UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|e| AuthError::Repository(e.to_string()))?;
+        Ok(())
+    }
+
+    async fn session_status(&self, user_id: Uuid) -> Result<Option<SessionStatus>, AuthError> {
+        let row: Option<(bool, Option<DateTime<Utc>>, bool, Option<String>)> = sqlx::query_as(
+            "SELECT deleted_at IS NOT NULL, sessions_valid_after, email_verified_at IS NOT NULL, terms_version \
+             FROM users WHERE id = $1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| AuthError::Repository(e.to_string()))?;
+        Ok(row.map(|(deleted, sessions_valid_after, email_verified, terms_version)| SessionStatus {
+            deleted,
+            sessions_valid_after,
+            email_verified,
+            terms_version,
+        }))
     }
 }

@@ -24,6 +24,9 @@ use backend::features::auth::domain::{
 struct InMemoryUsers {
     users: Mutex<Vec<User>>,
     identities: Mutex<Vec<(String, String, Uuid)>>,
+    /// `(user, terms version)` and verified users, as recorded.
+    terms: Mutex<Vec<(Uuid, String)>>,
+    verified: Mutex<Vec<Uuid>>,
 }
 
 #[async_trait]
@@ -87,6 +90,20 @@ impl UserRepository for InMemoryUsers {
 
         Ok(count as i64)
     }
+
+    async fn record_terms_acceptance(&self, user_id: Uuid, version: &str) -> Result<(), AuthError> {
+        self.terms.lock().unwrap().push((user_id, version.to_string()));
+        Ok(())
+    }
+
+    async fn mark_email_verified(&self, user_id: Uuid) -> Result<(), AuthError> {
+        self.verified.lock().unwrap().push(user_id);
+        Ok(())
+    }
+
+    async fn session_status(&self, _user_id: Uuid) -> Result<Option<backend::features::auth::domain::SessionStatus>, AuthError> {
+        Ok(None)
+    }
 }
 
 /// Hands back whatever identity the test set up, standing in for a token
@@ -143,7 +160,27 @@ fn input(role: Option<&str>) -> SignInWithGoogleInput {
     SignInWithGoogleInput {
         id_token: "signed-by-google".to_string(),
         role: role.map(str::to_string),
+        accept_terms: true,
     }
+}
+
+// ---- Terms (MVP-06) --------------------------------------------------------
+
+#[tokio::test]
+async fn a_new_google_account_needs_the_terms_accepted_and_records_them() {
+    let users = Arc::new(InMemoryUsers::default());
+    let google = || identity("g-terms", "terms@example.com", true, Some("Teresa"));
+
+    let mut without = input(Some("client"));
+    without.accept_terms = false;
+    let refused = expect_error(use_case(users.clone(), google()).execute(without).await, "an account without consent");
+    assert!(matches!(refused, AuthError::TermsRequired), "got {refused:?}");
+    assert!(users.users.lock().unwrap().is_empty(), "nothing created without consent");
+
+    let created = use_case(users.clone(), google()).execute(input(Some("client"))).await.ok().unwrap();
+    let id = created.authenticated.user.id;
+    assert_eq!(*users.terms.lock().unwrap(), vec![(id, backend::features::auth::domain::TERMS_VERSION.to_string())]);
+    assert_eq!(*users.verified.lock().unwrap(), vec![id], "Google vouched for the inbox");
 }
 
 #[tokio::test]

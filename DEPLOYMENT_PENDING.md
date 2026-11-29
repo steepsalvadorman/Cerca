@@ -34,29 +34,35 @@ unos 50 segundos, lo que hace que la app parezca rota. `render.yaml` se eliminó
 4. **Firebase (notificaciones push).** Crear un proyecto en la consola de Firebase y agregarle una app
    Android con el paquete `com.salvador.cerca`. Luego:
    - Configuración del proyecto → Cuentas de servicio → **Generar nueva clave privada**. Ese archivo JSON
-     completo va como secreto `FCM_SERVICE_ACCOUNT_JSON` en Fly.io (paso 5). Sin él el backend funciona, pero
+     completo va como secreto `FCM_SERVICE_ACCOUNT_JSON` en Fly.io (paso 7). Sin él el backend funciona, pero
      no envía notificaciones; el despliegue automático lo exige.
    - Configuración del proyecto → Tus apps → la app Android: copiar `apiKey`, `appId`, `messagingSenderId` y
      `projectId` como variables de repositorio `FIREBASE_API_KEY`, `FIREBASE_APP_ID`,
      `FIREBASE_MESSAGING_SENDER_ID` y `FIREBASE_PROJECT_ID`. Son públicas (viajan dentro del APK), por eso
      son variables y no secretos.
-5. **Fly.io.** Instalar `flyctl`, ejecutar `fly auth login` y luego, desde `backend/`:
+5. **Correo (Resend).** Crear la cuenta en resend.com, verificar el dominio y crear una llave. Van como
+   secretos `RESEND_API_KEY`, `EMAIL_FROM` (por ejemplo `Cerca <no-responder@tu-dominio.pe>`) y
+   `COMPLAINTS_INBOX` (el buzón del equipo que atiende el Libro de Reclamaciones). En producción el servidor
+   no arranca sin los dos primeros.
+6. **Textos legales.** Completar los datos de la empresa en `backend/src/features/legal/pages/*.html`,
+   hacerlos revisar por un abogado e inscribir el banco de datos ante la ANPD.
+7. **Fly.io.** Instalar `flyctl`, ejecutar `fly auth login` y luego, desde `backend/`:
    `fly apps create <nombre>`, `fly secrets set …`, `fly deploy` y `fly scale count 1`. El comando
    exacto con todos los secretos está en el README.
-6. **Comprobar** que `https://<nombre>.fly.dev/health` responda `ok`.
-7. **GitHub, despliegue automático:**
+8. **Comprobar** que `https://<nombre>.fly.dev/health` responda `ok`.
+9. **GitHub, despliegue automático:**
    - Crear el Environment `production` (Settings → Environments), restringido a la rama `main`, con el
      secreto `FLY_API_TOKEN` (obtenido con `fly tokens create deploy --app <nombre>`).
    - Crear la variable de repositorio `FLY_APP_NAME = <nombre>`.
 
    Desde entonces, cada push a `main` que toque `backend/**` corre las pruebas, verifica que existan
    los secretos, despliega y prueba `/health`.
-8. **GitHub, app:** crear la variable de repositorio `API_BASE_URL = https://<nombre>.fly.dev` y
+10. **GitHub, app:** crear la variable de repositorio `API_BASE_URL = https://<nombre>.fly.dev` y
    ejecutar **Build Android APK**.
-9. **Verificar a los primeros técnicos.** El Home solo muestra técnicos verificados, así que estará
+11. **Verificar a los primeros técnicos.** El Home solo muestra técnicos verificados, así que estará
    vacío hasta aprobarlos:
    `fly ssh console --app <nombre> -C "/app/verify_technician --list"`.
-10. **Probar en un dispositivo real:** registro, inicio de sesión, perfil, dirección, solicitud directa
+12. **Probar en un dispositivo real:** registro, inicio de sesión, perfil, dirección, solicitud directa
    (aceptar y rechazar), licitación, compra de créditos, documentos y cierre de sesión.
 
 ## Costo aproximado

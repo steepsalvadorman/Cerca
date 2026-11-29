@@ -56,6 +56,8 @@ pub async fn verify_password(
 pub struct TokenClaims {
     pub user_id: Uuid,
     pub role: Role,
+    /// Unix seconds. See `SessionStatus::accepts_token_issued_at`.
+    pub issued_at: i64,
 }
 
 /// Port for issuing/validating session tokens (JWT today).

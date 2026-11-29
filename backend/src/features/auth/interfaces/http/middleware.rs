@@ -40,6 +40,21 @@ where
             .verify(token)
             .map_err(|_| (StatusCode::UNAUTHORIZED, "invalid or expired token"))?;
 
+        // A valid signature is not enough: the account may have been
+        // deleted, or its password reset, since the token was issued. Both
+        // used to leave a stolen or old session working for its full seven
+        // days (docs/qa/vacios-mvp.md, MVP-06 and MVP-22). One indexed read
+        // per request is the price.
+        let status = app_state
+            .user_repository
+            .session_status(claims.user_id)
+            .await
+            .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "could not check the session"))?;
+        match status {
+            Some(status) if status.accepts_token_issued_at(claims.issued_at) => {}
+            _ => return Err((StatusCode::UNAUTHORIZED, "invalid or expired token")),
+        }
+
         Ok(CurrentUser { user_id: claims.user_id, role: claims.role })
     }
 }

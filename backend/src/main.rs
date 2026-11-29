@@ -136,6 +136,21 @@ async fn main() {
         }
     };
 
+    // Email codes unlock accounts, so in production they are sent or the
+    // server does not start; printing them to the log is for a laptop.
+    let email_sender: Arc<dyn backend::shared::email::EmailSender> =
+        match (&config.resend_api_key, &config.email_from) {
+            (Some(key), Some(from)) => Arc::new(backend::shared::email::ResendEmailSender::new(key.clone(), from.clone())),
+            _ if is_production => panic!(
+                "refusing to start with APP_ENV=production without RESEND_API_KEY and EMAIL_FROM: \
+                 password recovery and the Libro de Reclamaciones copies would silently not be sent"
+            ),
+            _ => {
+                tracing::warn!("RESEND_API_KEY/EMAIL_FROM not set — emails (with their codes) are written to this log");
+                Arc::new(backend::shared::email::LogEmailSender)
+            }
+        };
+
     let state = AppState {
         user_repository,
         password_hasher: Arc::new(Argon2PasswordHasher),
@@ -153,8 +168,12 @@ async fn main() {
         chat_repository: Arc::new(PostgresChatRepository::new(pool.clone())),
         tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
         object_storage,
-        device_token_repository: Arc::new(PostgresDeviceTokenRepository::new(pool)),
+        device_token_repository: Arc::new(PostgresDeviceTokenRepository::new(pool.clone())),
         push_sender,
+        account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
+        email_sender,
+        complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool)),
+        complaints_inbox: config.complaints_inbox.clone(),
     };
 
     // Ends auctions, direct requests and active jobs that lapsed (MVP-11),

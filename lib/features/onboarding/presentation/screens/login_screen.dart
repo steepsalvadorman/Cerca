@@ -239,7 +239,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         ),
                                         onSubmitted: (_) => _doLogin(isLoading),
                                       ),
-                                      const SizedBox(height: 16),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: () => context.push(RoutePaths.forgotPassword),
+                                          child: const Text('¿Olvidaste tu contraseña?'),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
                                       InkWell(
                                         onTap: () => _doLogin(isLoading),
                                         borderRadius: BorderRadius.circular(18),

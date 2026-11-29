@@ -15,7 +15,11 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AuthUser {
 
- String get id; String get email; String get name; String get role; DateTime get createdAt;
+ String get id; String get email; String get name; String get role; DateTime get createdAt;/// From `GET /me` only; `null` in a sign-in response, which does not
+/// read the account's status.
+ bool? get emailVerified;/// True when the account has not accepted the current terms (created
+/// before they existed). The app asks before going on (MVP-06).
+ bool? get needsTerms;
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +32,16 @@ $AuthUserCopyWith<AuthUser> get copyWith => _$AuthUserCopyWithImpl<AuthUser>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.name, name) || other.name == name)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.name, name) || other.name == name)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.emailVerified, emailVerified) || other.emailVerified == emailVerified)&&(identical(other.needsTerms, needsTerms) || other.needsTerms == needsTerms));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,email,name,role,createdAt);
+int get hashCode => Object.hash(runtimeType,id,email,name,role,createdAt,emailVerified,needsTerms);
 
 @override
 String toString() {
-  return 'AuthUser(id: $id, email: $email, name: $name, role: $role, createdAt: $createdAt)';
+  return 'AuthUser(id: $id, email: $email, name: $name, role: $role, createdAt: $createdAt, emailVerified: $emailVerified, needsTerms: $needsTerms)';
 }
 
 
@@ -48,7 +52,7 @@ abstract mixin class $AuthUserCopyWith<$Res>  {
   factory $AuthUserCopyWith(AuthUser value, $Res Function(AuthUser) _then) = _$AuthUserCopyWithImpl;
 @useResult
 $Res call({
- String id, String email, String name, String role, DateTime createdAt
+ String id, String email, String name, String role, DateTime createdAt, bool? emailVerified, bool? needsTerms
 });
 
 
@@ -65,14 +69,16 @@ class _$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? email = null,Object? name = null,Object? role = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? email = null,Object? name = null,Object? role = null,Object? createdAt = null,Object? emailVerified = freezed,Object? needsTerms = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,emailVerified: freezed == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
+as bool?,needsTerms: freezed == needsTerms ? _self.needsTerms : needsTerms // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -157,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email,  String name,  String role,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email,  String name,  String role,  DateTime createdAt,  bool? emailVerified,  bool? needsTerms)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case _:
+return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt,_that.emailVerified,_that.needsTerms);case _:
   return orElse();
 
 }
@@ -178,10 +184,10 @@ return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email,  String name,  String role,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email,  String name,  String role,  DateTime createdAt,  bool? emailVerified,  bool? needsTerms)  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser():
-return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case _:
+return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt,_that.emailVerified,_that.needsTerms);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +204,10 @@ return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email,  String name,  String role,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email,  String name,  String role,  DateTime createdAt,  bool? emailVerified,  bool? needsTerms)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case _:
+return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt,_that.emailVerified,_that.needsTerms);case _:
   return null;
 
 }
@@ -213,7 +219,7 @@ return $default(_that.id,_that.email,_that.name,_that.role,_that.createdAt);case
 @JsonSerializable()
 
 class _AuthUser implements AuthUser {
-  const _AuthUser({required this.id, required this.email, required this.name, required this.role, required this.createdAt});
+  const _AuthUser({required this.id, required this.email, required this.name, required this.role, required this.createdAt, this.emailVerified, this.needsTerms});
   factory _AuthUser.fromJson(Map<String, dynamic> json) => _$AuthUserFromJson(json);
 
 @override final  String id;
@@ -221,6 +227,12 @@ class _AuthUser implements AuthUser {
 @override final  String name;
 @override final  String role;
 @override final  DateTime createdAt;
+/// From `GET /me` only; `null` in a sign-in response, which does not
+/// read the account's status.
+@override final  bool? emailVerified;
+/// True when the account has not accepted the current terms (created
+/// before they existed). The app asks before going on (MVP-06).
+@override final  bool? needsTerms;
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
@@ -235,16 +247,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.name, name) || other.name == name)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.name, name) || other.name == name)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.emailVerified, emailVerified) || other.emailVerified == emailVerified)&&(identical(other.needsTerms, needsTerms) || other.needsTerms == needsTerms));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,email,name,role,createdAt);
+int get hashCode => Object.hash(runtimeType,id,email,name,role,createdAt,emailVerified,needsTerms);
 
 @override
 String toString() {
-  return 'AuthUser(id: $id, email: $email, name: $name, role: $role, createdAt: $createdAt)';
+  return 'AuthUser(id: $id, email: $email, name: $name, role: $role, createdAt: $createdAt, emailVerified: $emailVerified, needsTerms: $needsTerms)';
 }
 
 
@@ -255,7 +267,7 @@ abstract mixin class _$AuthUserCopyWith<$Res> implements $AuthUserCopyWith<$Res>
   factory _$AuthUserCopyWith(_AuthUser value, $Res Function(_AuthUser) _then) = __$AuthUserCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String email, String name, String role, DateTime createdAt
+ String id, String email, String name, String role, DateTime createdAt, bool? emailVerified, bool? needsTerms
 });
 
 
@@ -272,14 +284,16 @@ class __$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? email = null,Object? name = null,Object? role = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? email = null,Object? name = null,Object? role = null,Object? createdAt = null,Object? emailVerified = freezed,Object? needsTerms = freezed,}) {
   return _then(_AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,emailVerified: freezed == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
+as bool?,needsTerms: freezed == needsTerms ? _self.needsTerms : needsTerms // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 

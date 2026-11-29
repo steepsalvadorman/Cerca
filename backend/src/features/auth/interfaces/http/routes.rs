@@ -6,7 +6,8 @@ use axum::Router;
 use crate::shared::rate_limit::{self, RateLimiter};
 use crate::state::AppState;
 
-use super::handlers::{google_sign_in, login, me, register};
+use super::handlers::{accept_terms, google_sign_in, login, me, register};
+use crate::features::account::interfaces::http::handlers::delete_account;
 
 /// Attempts allowed per minute per caller against the credential
 /// endpoints.
@@ -31,6 +32,9 @@ pub fn auth_routes() -> Router<AppState> {
         .route("/auth/register", post(register))
         .route("/auth/login", post(login))
         .route("/auth/google", post(google_sign_in))
-        .route("/me", get(me))
+        // DELETE: the store-required account deletion (MVP-06), next to the
+        // read of the same resource.
+        .route("/me", get(me).delete(delete_account))
+        .route("/me/terms", post(accept_terms))
         .layer(axum::middleware::from_fn_with_state(limiter, rate_limit::enforce))
 }

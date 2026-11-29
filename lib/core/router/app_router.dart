@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/account/presentation/forgot_password_screen.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/domain/auth_user.dart';
 import '../../features/chat/presentation/screens/chat_screen.dart';
@@ -31,7 +32,7 @@ part 'app_router.g.dart';
 
 // Routes reachable without an authenticated session; the splash screen
 // owns its own timing/navigation, so it's exempt from the guard below.
-const _publicRoutes = {RoutePaths.splash, RoutePaths.login, RoutePaths.register};
+const _publicRoutes = {RoutePaths.splash, RoutePaths.login, RoutePaths.register, RoutePaths.forgotPassword};
 
 // Routes that only make sense for a client account. A technician account
 // hitting one of these (e.g. a stale deep link) is bounced to their job inbox.
@@ -115,6 +116,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: RoutePaths.register,
         builder: (context, state) => _withParent(RoutePaths.login, const RegisterScreen()),
+      ),
+      GoRoute(
+        path: RoutePaths.forgotPassword,
+        builder: (context, state) => _withParent(RoutePaths.login, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: RoutePaths.welcome,

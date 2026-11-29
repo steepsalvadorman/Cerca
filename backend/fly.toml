@@ -83,3 +83,6 @@ primary_region = "gru"
 # secret (required): S3_SECRET_ACCESS_KEY
 # secret (required): S3_BUCKET
 # secret (required): FCM_SERVICE_ACCOUNT_JSON
+# secret (required): RESEND_API_KEY
+# secret (required): EMAIL_FROM
+# secret (required): COMPLAINTS_INBOX

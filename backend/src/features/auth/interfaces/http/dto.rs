@@ -23,6 +23,10 @@ pub struct RegisterRequest {
     pub password: String,
     pub name: String,
     pub role: String,
+    /// Defaults to false, so an app that does not ask is refused with the
+    /// reason rather than signing someone up without consent.
+    #[serde(default)]
+    pub accept_terms: bool,
 }
 
 impl RegisterRequest {
@@ -73,6 +77,9 @@ pub struct GoogleSignInRequest {
     /// 422 so the app can ask and retry.
     #[serde(default)]
     pub role: Option<String>,
+    /// Needed only when this sign-in creates the account.
+    #[serde(default)]
+    pub accept_terms: bool,
 }
 
 #[derive(Serialize)]
@@ -82,6 +89,13 @@ pub struct UserResponse {
     pub name: String,
     pub role: String,
     pub created_at: DateTime<Utc>,
+    /// Only filled in by `GET /me`, which reads the account's status.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email_verified: Option<bool>,
+    /// True when the account has not accepted the current terms (created
+    /// before they existed, or before they last changed). The app asks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub needs_terms: Option<bool>,
 }
 
 impl From<&User> for UserResponse {
@@ -92,6 +106,8 @@ impl From<&User> for UserResponse {
             name: user.name.clone(),
             role: user.role.as_str().to_string(),
             created_at: user.created_at,
+            email_verified: None,
+            needs_terms: None,
         }
     }
 }

@@ -65,6 +65,13 @@ const CONFIG_VARS: &[ConfigVar] = &[
     // but sends no push notifications at all (MVP-01), and nothing else
     // would say so.
     ConfigVar { name: "FCM_SERVICE_ACCOUNT_JSON", optional: false, read_in: "src/config.rs" },
+    // `main` refuses to start in production without these two: password
+    // recovery and the complaint copies would silently not be sent.
+    ConfigVar { name: "RESEND_API_KEY", optional: false, read_in: "src/config.rs" },
+    ConfigVar { name: "EMAIL_FROM", optional: false, read_in: "src/config.rs" },
+    // Without it no one on the team receives the Libro de Reclamaciones
+    // sheets, which must be answered within 15 business days.
+    ConfigVar { name: "COMPLAINTS_INBOX", optional: false, read_in: "src/config.rs" },
 ];
 
 fn fly_manifest() -> String {

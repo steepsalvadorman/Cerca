@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Libro de Reclamaciones · Cerca</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:0 auto;padding:24px 20px 64px;color:#2a1f22;line-height:1.6;background:#fbf7f4}h1{font-family:Georgia,serif;color:#76212f;font-size:1.8rem;margin-bottom:.2rem}h2{font-size:1.1rem;margin-top:2rem;color:#76212f}.meta{color:#6f6266;font-size:.9rem}.draft{background:#fff3cd;border:1px solid #e0c36a;border-radius:10px;padding:12px 14px;font-size:.92rem}a{color:#76212f}li{margin:.3rem 0}</style>
+<style>label{display:block;font-weight:600;margin-top:14px}input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d9cdd0;border-radius:10px;font:inherit;background:#fff}textarea{min-height:96px}button{margin-top:20px;background:#76212f;color:#fff;border:0;border-radius:24px;padding:14px 22px;font:inherit;font-weight:600;width:100%}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.box{background:#fff;border:1px solid #e7dcde;border-radius:12px;padding:12px 14px;margin-top:12px}#result{margin-top:18px}</style>
+</head>
+<body>
+<h1>Libro de Reclamaciones</h1>
+<p class="draft"><strong>BORRADOR.</strong> Este texto debe ser revisado por un abogado antes del lanzamiento. Los datos entre corchetes ([RAZÓN SOCIAL], [RUC], [DIRECCIÓN], [CORREO]) se completan con los de la empresa.</p>
+<div class="box">
+<strong>[RAZÓN SOCIAL]</strong> · RUC [RUC]<br>[DIRECCIÓN], Lima, Perú
+</div>
+
+<form id="sheet">
+<h2>1. Identificación del consumidor</h2>
+<label for="consumer_name">Nombre completo</label><input id="consumer_name" required maxlength="120">
+<div class="row">
+<div><label for="document_type">Documento</label><select id="document_type"><option value="dni">DNI</option><option value="ce">Carné de extranjería</option><option value="pasaporte">Pasaporte</option><option value="ruc">RUC</option></select></div>
+<div><label for="document_number">Número</label><input id="document_number" required maxlength="20"></div>
+</div>
+<label for="address">Domicilio</label><input id="address" required maxlength="300">
+<div class="row">
+<div><label for="phone">Teléfono (opcional)</label><input id="phone" maxlength="20"></div>
+<div><label for="email">Correo</label><input id="email" type="email" required maxlength="254"></div>
+</div>
+<label for="guardian_name">Si eres menor de edad: nombre de tu padre, madre o apoderado (opcional)</label><input id="guardian_name" maxlength="120">
+
+<h2>2. Identificación del servicio contratado</h2>
+<label for="service_description">Servicio</label><input id="service_description" required maxlength="300" placeholder="Ej.: compra de créditos, solicitud de un técnico">
+<label for="amount">Monto reclamado en soles (opcional)</label><input id="amount" inputmode="decimal" maxlength="12">
+
+<h2>3. Detalle</h2>
+<label for="kind">Tipo</label>
+<select id="kind"><option value="reclamo">Reclamo: disconformidad con el servicio</option><option value="queja">Queja: disconformidad con la atención, no relacionada con el servicio</option></select>
+<label for="detail">Detalle</label><textarea id="detail" required maxlength="2000"></textarea>
+<label for="request">Pedido</label><textarea id="request" required maxlength="1000"></textarea>
+<button type="submit">Enviar</button>
+</form>
+<div id="result"></div>
+
+<p class="meta">La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI. El proveedor deberá dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días hábiles.</p>
+
+<script>
+document.getElementById('sheet').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const value = (id) => document.getElementById(id).value.trim();
+  const result = document.getElementById('result');
+  const body = {
+    kind: value('kind'), consumer_name: value('consumer_name'), document_type: value('document_type'),
+    document_number: value('document_number'), address: value('address'), phone: value('phone') || null,
+    email: value('email'), guardian_name: value('guardian_name') || null,
+    service_description: value('service_description'), amount_soles: value('amount') || null,
+    detail: value('detail'), request: value('request'),
+  };
+  result.textContent = 'Enviando…';
+  try {
+    const response = await fetch('/complaints', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) { result.textContent = json.error || 'No se pudo enviar. Inténtalo de nuevo.'; return; }
+    document.getElementById('sheet').remove();
+    result.innerHTML = '<div class="box"><strong>Hoja N.° ' + json.number + '</strong><br>Te enviamos una copia a ' + body.email + '. Te responderemos en un plazo máximo de 15 días hábiles.</div>';
+  } catch (_) { result.textContent = 'No se pudo enviar. Revisa tu conexión.'; }
+});
+</script>
+</body></html>

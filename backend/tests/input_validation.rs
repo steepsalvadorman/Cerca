@@ -51,9 +51,13 @@ fn test_state(pool: PgPool) -> AppState {
         tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
         object_storage: Arc::new(UnconfiguredObjectStorage),
         device_token_repository: Arc::new(
-            backend::features::notifications::infrastructure::PostgresDeviceTokenRepository::new(pool),
+            backend::features::notifications::infrastructure::PostgresDeviceTokenRepository::new(pool.clone()),
         ),
         push_sender: Arc::new(backend::features::notifications::infrastructure::UnconfiguredPushSender),
+        account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
+        email_sender: Arc::new(backend::shared::email::UnconfiguredEmailSender),
+        complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool.clone())),
+        complaints_inbox: None,
     }
 }
 
@@ -126,7 +130,7 @@ async fn a_blank_name_is_refused_at_registration(pool: PgPool) {
             "/auth/register",
             None,
             Some(format!(
-                r#"{{"email":"someone@example.com","password":"long-enough-1","name":"{name}","role":"client"}}"#
+                r#"{{"email":"someone@example.com","password":"long-enough-1","name":"{name}","role":"client","accept_terms":true}}"#
             )),
         )
         .await;
@@ -145,7 +149,7 @@ async fn an_overlong_name_is_refused(pool: PgPool) {
         "/auth/register",
         None,
         Some(format!(
-            r#"{{"email":"someone@example.com","password":"long-enough-1","name":"{name}","role":"client"}}"#
+            r#"{{"email":"someone@example.com","password":"long-enough-1","name":"{name}","role":"client","accept_terms":true}}"#
         )),
     )
     .await;
@@ -162,7 +166,7 @@ async fn an_unknown_role_is_refused(pool: PgPool) {
         "/auth/register",
         None,
         Some(
-            r#"{"email":"someone@example.com","password":"long-enough-1","name":"Ana","role":"admin"}"#
+            r#"{"email":"someone@example.com","password":"long-enough-1","name":"Ana","role":"admin","accept_terms":true}"#
                 .to_string(),
         ),
     )
@@ -183,7 +187,7 @@ async fn an_overlong_password_is_refused(pool: PgPool) {
         "/auth/register",
         None,
         Some(format!(
-            r#"{{"email":"someone@example.com","password":"{password}","name":"Ana","role":"client"}}"#
+            r#"{{"email":"someone@example.com","password":"{password}","name":"Ana","role":"client","accept_terms":true}}"#
         )),
     )
     .await;
@@ -203,7 +207,7 @@ async fn an_accented_name_of_legal_length_is_accepted(pool: PgPool) {
         "/auth/register",
         None,
         Some(format!(
-            r#"{{"email":"{email}","password":"long-enough-1","name":"{name}","role":"client"}}"#
+            r#"{{"email":"{email}","password":"long-enough-1","name":"{name}","role":"client","accept_terms":true}}"#
         )),
     )
     .await;

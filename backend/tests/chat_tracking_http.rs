@@ -47,9 +47,13 @@ fn test_state(pool: PgPool) -> AppState {
         tracking_repository: Arc::new(PostgresTrackingRepository::new(pool.clone())),
         object_storage: Arc::new(UnconfiguredObjectStorage),
         device_token_repository: Arc::new(
-            backend::features::notifications::infrastructure::PostgresDeviceTokenRepository::new(pool),
+            backend::features::notifications::infrastructure::PostgresDeviceTokenRepository::new(pool.clone()),
         ),
         push_sender: Arc::new(backend::features::notifications::infrastructure::UnconfiguredPushSender),
+        account_repository: Arc::new(backend::features::account::infrastructure::PostgresAccountRepository::new(pool.clone())),
+        email_sender: Arc::new(backend::shared::email::UnconfiguredEmailSender),
+        complaint_repository: Arc::new(backend::features::legal::complaints::PostgresComplaintRepository::new(pool.clone())),
+        complaints_inbox: None,
     }
 }
 

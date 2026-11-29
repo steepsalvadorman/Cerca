@@ -95,6 +95,35 @@ Decisiones y límites de esta entrega:
 - **Una sola máquina.** Con dos o más, cada una correría el barrido; no daña datos (los UPDATE son
   condicionales), pero cada aviso llegaría duplicado.
 
+### ✅ Semana 5 (aplicada y probada): requisitos de tienda y legales
+
+| Ítem | Qué se hizo | Verificación |
+|---|---|---|
+| **Eliminar cuenta** | `DELETE /me` con la palabra `ELIMINAR`, desde "Tu cuenta" en la app y explicado en la página pública `/eliminar-cuenta` (la URL que pide Google Play). Se rechaza con trabajos en curso. En una transacción: se borran nombre, correo, contraseña, celular, direcciones, métodos de pago, dispositivos, vínculo con Google, ubicaciones, la dirección de sus trabajos y el texto de sus mensajes; se cancelan sus solicitudes pendientes y sus ofertas abiertas; los documentos de identidad se borran también del bucket. Se conservan, sin datos personales, los trabajos, las calificaciones y el libro de créditos | `tests/account_and_legal.rs` |
+| **Sesiones** | El JWT ahora lleva `iat` y el middleware revisa la cuenta en cada request: una cuenta eliminada o con la contraseña cambiada ya no acepta tokens anteriores. Antes un token servía sus 7 días pasara lo que pasara (MVP-22, en parte) | Mismas pruebas |
+| **Recuperar contraseña** | "¿Olvidaste tu contraseña?": código de 6 dígitos por correo, 15 minutos, 5 intentos, solo vale el último y uno por minuto. Responde igual exista o no la cuenta. Cambiar la contraseña cierra las sesiones anteriores y da el correo por verificado | Mismas pruebas y `test/account_test.dart` |
+| **Verificar correo** (GAP-125) | Código por correo desde "Tu cuenta". `/me` informa `email_verified` | Mismas pruebas |
+| **Términos y privacidad** | Aceptarlos es obligatorio para registrarse (también con Google). Se guarda la versión y la fecha. Las cuentas anteriores ven una pantalla que pide aceptarlos antes de seguir. Páginas en `/legal/terminos` y `/legal/privacidad` | Mismas pruebas |
+| **Libro de Reclamaciones** | Formulario público en `/libro-de-reclamaciones` (con o sin cuenta) y `POST /complaints`. Cada hoja se guarda tal cual con número correlativo (`2026-000001`) y se envía copia al consumidor y a `COMPLAINTS_INBOX`, con el plazo de 15 días hábiles y la leyenda sobre INDECOPI | Mismas pruebas |
+
+Correo: Resend, detrás de un puerto (`backend/src/shared/email.rs`). Sin `RESEND_API_KEY` y `EMAIL_FROM`,
+en desarrollo los correos (con sus códigos) se escriben en el log, y en producción el servidor no arranca.
+
+Suites: backend 235 → **257** pruebas, Flutter 45 → **48**. `flutter analyze` sin avisos y clippy sin
+avisos nuevos.
+
+Pendiente fuera del código:
+
+- **Textos legales.** Términos, privacidad, eliminación de cuenta y Libro de Reclamaciones están como
+  **borradores** con [RAZÓN SOCIAL], [RUC], [DIRECCIÓN], [CORREO] y [N.° DE REGISTRO] por completar, y deben
+  pasar por un abogado. La prueba `every_page_says_it_is_a_draft_until_reviewed` se borra junto con los
+  borradores. Si cambian los textos, se sube `TERMS_VERSION` y las cuentas vuelven a aceptarlos.
+- **Banco de datos ante la ANPD**: inscribirlo y poner el código en la política.
+- **Resend**: crear la cuenta, verificar el dominio y cargar `RESEND_API_KEY`, `EMAIL_FROM` y
+  `COMPLAINTS_INBOX` como secretos en Fly.io (los exige `fly.toml`).
+- **Respuesta a los reclamos**: hoy se reciben y se guardan; la respuesta (`response`, `responded_at`) se
+  registra a mano, no hay pantalla.
+
 ### 🔜 Pendiente de la semana 1
 
 - **MVP-08 (despliegue).** El código ya está listo para Fly.io (`backend/fly.toml` y

@@ -6,6 +6,7 @@ import '../../../core/network/network_providers.dart';
 import '../data/auth_repository.dart';
 import '../data/google_sign_in_service.dart';
 import '../domain/auth_session.dart';
+import '../domain/auth_user.dart';
 
 part 'auth_controller.g.dart';
 
@@ -65,7 +66,7 @@ class AuthController extends _$AuthController {
     state = await AsyncValue.guard(() async {
       final session = await ref.read(authRepositoryProvider).login(email: email, password: password);
       await ref.read(tokenStorageProvider).save(session.token);
-      return session;
+      return _withAccountStatus(session);
     });
   }
 
@@ -74,6 +75,7 @@ class AuthController extends _$AuthController {
     required String password,
     required String name,
     required String role,
+    required bool acceptTerms,
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -82,9 +84,10 @@ class AuthController extends _$AuthController {
             password: password,
             name: name,
             role: role,
+            acceptTerms: acceptTerms,
           );
       await ref.read(tokenStorageProvider).save(session.token);
-      return session;
+      return _withAccountStatus(session);
     });
   }
 
@@ -93,7 +96,7 @@ class AuthController extends _$AuthController {
   /// role (from the login screen) a first-time account comes back as
   /// `ApiException.isRoleRequired`, which the caller turns into a
   /// client/technician prompt and one more attempt.
-  Future<void> signInWithGoogle({String? role}) async {
+  Future<void> signInWithGoogle({String? role, bool acceptTerms = false}) async {
     final previous = state.value;
     state = const AsyncLoading();
 
@@ -101,9 +104,9 @@ class AuthController extends _$AuthController {
       final idToken = await ref.read(googleSignInServiceProvider).idToken();
       final session = await ref
           .read(authRepositoryProvider)
-          .signInWithGoogle(idToken: idToken, role: role);
+          .signInWithGoogle(idToken: idToken, role: role, acceptTerms: acceptTerms);
       await ref.read(tokenStorageProvider).save(session.token);
-      state = AsyncData(session);
+      state = AsyncData(await _withAccountStatus(session));
     } on GoogleSignInCancelled {
       // Backing out of Google's account sheet is a decision, not a
       // failure: no error banner, just the screen as it was.
@@ -111,6 +114,25 @@ class AuthController extends _$AuthController {
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
     }
+  }
+
+  /// A sign-in response carries the user but not the account's status
+  /// (email verified, terms to accept), which only `GET /me` reads. Asked
+  /// once the token is stored; if it fails, the session stands as it is.
+  Future<AuthSession> _withAccountStatus(AuthSession session) async {
+    try {
+      return session.copyWith(user: await ref.read(authRepositoryProvider).me());
+    } catch (_) {
+      return session;
+    }
+  }
+
+  /// Applies a change the server already made to the signed-in account
+  /// (terms accepted, email verified) without reloading the session.
+  void updateUser(AuthUser Function(AuthUser user) change) {
+    final session = state.value;
+    if (session == null) return;
+    state = AsyncData(session.copyWith(user: change(session.user)));
   }
 
   /// [sessionExpired] is true when the backend already rejected the

@@ -63,4 +63,11 @@ pub trait ObjectStorage: Send + Sync {
         key: &str,
         first_bytes: usize,
     ) -> Result<Option<Vec<u8>>, TechnicianError>;
+
+    /// Removes the object. Deleting what is not there is not an error.
+    /// Used when an account is deleted: its identity papers must go too
+    /// (MVP-06). The default refuses, for adapters with no bucket behind.
+    async fn delete_object(&self, _key: &str) -> Result<(), TechnicianError> {
+        Err(TechnicianError::StorageUnavailable)
+    }
 }
